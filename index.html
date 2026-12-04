@@ -384,10 +384,14 @@ main{position:relative;z-index:1}
 </section>
 <section class="layer" id="inv" role="dialog" aria-modal="true" aria-label="邀请函"><div class="fx in" id="invfx" aria-hidden="true"></div><div class="w" id="invw"></div></section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span></div>
+<script src="vendor/supabase-2.119.2.js"></script>
 <script>
 {
 // The link written into the NFC tag inside the mailbox: this page's address followed by #tap.
 const TAG_URL=window.claude?'https://claude.ai/artifact/HGCM1pzL7w2e8yivmvDcF9#tap':location.origin+location.pathname+'#tap';
+// Supabase project of Dee's Kingdom. The publishable key is meant to live in web pages.
+const SB_URL='';
+const SB_KEY='sb_publishable_4gW0kafuF5el2GFLVN3Vwg_GqMK76et';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -451,7 +455,7 @@ function fx(t,n,h){
     else o+=`<i class="bb up" style="${b}--s:${(6+R()*12).toFixed(0)}px;--o:.75"></i>`}
   return o}
 const todayEv=()=>{const e=st.events[dKey(Date.now())];return e&&THEMES[e.theme]?e:null};
-const canHost=()=>!!meM()&&(st.mode==='db'?st.isOwner:(!st.config.owner||st.config.owner===st.me));
+const canHost=()=>!!meM()&&(st.mode==='local'?(!st.config.owner||st.config.owner===st.me):st.isOwner);
 const crownSVG='<svg class="crown" viewBox="0 0 22 16" aria-label="主人"><path d="M2 14L1 4l5.5 4L11 1l4.5 7L21 4l-1 10z" fill="#f4c26b" stroke="#c7922f" stroke-width="1" stroke-linejoin="round"/></svg>';
 function applyTheme(){const t=todayEv()?.theme||'';if(st.appliedT===t)return;st.appliedT=t;
   if(t){document.body.dataset.fest=t;document.body.style.setProperty('--tint',THEMES[t].tint);$('#fxg').innerHTML=fx(t,24)}else{delete document.body.dataset.fest;$('#fxg').innerHTML=''}}
@@ -503,18 +507,19 @@ const envSVG=c=>`<svg viewBox="0 0 58 40" width="58" height="40"><rect x="1" y="
 const I={check:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',plus:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',pen:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>'};
 
 /* ---------- storage: shared family database, or this device only ---------- */
-const S={db:null,listeners:[],
+const S={db:null,sb:null,listeners:[],
   L:(()=>{try{return JSON.parse(localStorage.getItem('mb.local')||'{}')}catch(e){return{}}})(),
   persist(){try{localStorage.setItem('mb.local',JSON.stringify(this.L))}catch(e){}},
   rows(c,w){return Object.entries(this.L[c]||{}).map(([id,d])=>({...d,id})).filter(r=>!w||r[w[0]]===w[2])},
   sub(c,o,cb,err){
+    if(this.sb)return this.sb.sub(c,o,cb);
     if(this.db){let q=this.db.collection(c);if(o.where)q=q.where(...o.where);if(o.order)q=q.orderBy(...o.order);if(o.limit)q=q.limit(o.limit);
       return q.onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.id})),s.metadata.fromCache),err)}
     const l={c,w:o.where,cb};this.listeners.push(l);setTimeout(()=>cb(this.rows(c,o.where),false));return()=>{this.listeners=this.listeners.filter(x=>x!==l)}},
   notify(c){this.persist();for(const l of this.listeners)if(l.c===c)l.cb(this.rows(c,l.w),false)},
-  async get(c,id){if(this.db){const s=await this.db.collection(c).doc(id).get();return s.exists?{...s.data()}:null}const d=(this.L[c]||{})[id];return d?JSON.parse(JSON.stringify(d)):null},
-  async set(c,id,d){if(this.db)return this.db.collection(c).doc(id).set(d);(this.L[c]??={})[id]=JSON.parse(JSON.stringify(d));this.notify(c)},
-  async del(c,id){if(this.db)return this.db.collection(c).doc(id).delete();if(this.L[c])delete this.L[c][id];this.notify(c)}};
+  async get(c,id){if(this.sb)return this.sb.get(c,id);if(this.db){const s=await this.db.collection(c).doc(id).get();return s.exists?{...s.data()}:null}const d=(this.L[c]||{})[id];return d?JSON.parse(JSON.stringify(d)):null},
+  async set(c,id,d){if(this.sb)return this.sb.set(c,id,d);if(this.db)return this.db.collection(c).doc(id).set(d);(this.L[c]??={})[id]=JSON.parse(JSON.stringify(d));this.notify(c)},
+  async del(c,id){if(this.sb)return this.sb.del(c,id);if(this.db)return this.db.collection(c).doc(id).delete();if(this.L[c])delete this.L[c][id];this.notify(c)}};
 
 const st={members:[],presence:{},visits:{},mail:[],me:null,uid:null,assets:null,mode:'local',ready:{m:0,p:0},
   events:{},config:{},isOwner:false,appliedT:null,invAsked:false,
@@ -524,7 +529,8 @@ const mem=id=>st.members.find(m=>m.id===id)||{id,name:'旧成员',animal:'bear',
 const meM=()=>st.members.find(m=>m.id===st.me)||null;
 const strip=r=>{const o={...r};delete o.id;return o};
 const unread=x=>st.me&&x.type==='card'&&x.from!==st.me&&(x.to===st.me||x.to==='all')&&!(x.readBy||[]).includes(st.me);
-const photoSrc=x=>{if(typeof x.photo==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x.photo))return '/_blob/'+x.photo;
+const photoSrc=x=>{if(SB_URL&&typeof x.photo==='string'&&/^sb:[0-9a-f-]{36}\/[a-z0-9]{6,24}\.jpg$/.test(x.photo))return SB_URL+'/storage/v1/object/public/photos/'+x.photo.slice(3);
+  if(typeof x.photo==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x.photo))return '/_blob/'+x.photo;
   if(typeof x.photoData==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photoData))return x.photoData;return ''};
 
 let tt;function toast(msg,undo){const t=$('#toast');$('#tmsg').textContent=msg;t.querySelector('button')?.remove();
@@ -668,7 +674,8 @@ function drawFamily(){
   <li>点「写入」，把手机贴近邮箱；写好后可在「其他」里锁定标签。</li>
   <li>iPhone 亮屏碰一下邮箱，点弹出的通知即可打卡。</li>
   <li>想贴一下就直接打开：快捷指令 → 自动化 → NFC → 选这个邮箱 →「打开 URL」，关闭"运行前询问"。</li></ol></details>
-  <p class="foot">${st.mode==='local'?'本机模式：数据只存在这台设备上。登录 Claude 打开，全家才能共用。':'全家共用一个邮箱，改动会实时同步。'}</p>`;
+  ${st.mode==='sb'&&!st.isOwner?'<button class="btn ghost wide" data-act="hostcode" style="margin-top:8px">我是主人，输入主人密码</button>':''}
+  <p class="foot">${st.mode==='local'?'本机模式：数据只存在这台设备上。':st.mode==='sb'?'已连接 Dee\'s Kingdom 家庭邮箱，全家实时同步。':'全家共用一个邮箱，改动会实时同步。'}</p>`;
 }
 function editMember(m){
   const cur={name:m?.name||'',animal:m?.animal||PICK[Math.floor(Math.random()*3)],color:m?colorOf(m):COLORS[st.members.length%COLORS.length]};let arm=false;
@@ -689,7 +696,7 @@ function editMember(m){
   });
 }
 function openFamily(){openSheet('family','',()=>drawFamily())}
-async function claimHost(){if(st.me&&st.config.owner!==st.me&&(st.mode==='db'?st.isOwner:!st.config.owner))try{await S.set('config','home',{...st.config,owner:st.me})}catch(e){}}
+async function claimHost(){if(st.me&&st.config.owner!==st.me&&(st.mode==='local'?!st.config.owner:st.isOwner))try{await S.set('config','home',{...st.config,owner:st.me})}catch(e){}}
 async function setMe(id){st.me=id;try{id?localStorage.setItem('mb.me',id):localStorage.removeItem('mb.me')}catch(e){}claimHost();
   if(st.uid&&S.db)try{await S.db.collection('data/users/'+st.uid).doc('prefs').set({me:id||null})}catch(e){}update()}
 
@@ -703,12 +710,15 @@ function drawOb(dir){
   $$('#obdots i').forEach((d,j)=>d.classList.toggle('on',j===i));$('#obdots').style.visibility=i<0?'hidden':'visible';
   $('#obback').style.visibility=ob.hist.length&&s!=='done'?'visible':'hidden';
   const me={animal:ob.animal,color:ob.color};
-  b.innerHTML=s==='welcome'?`<div class="obhero">${mailbox('ob')}</div><h1 class="disp">小邮箱</h1><p class="sub">进门时用手机贴一贴，<br>家会记住每一次回来。</p><div class="btns"><button class="btn pri wide" data-ob="name">开始</button></div>`
+  b.innerHTML=s==='code'?`<div class="obhero">${mailbox('ob')}</div><h1 class="disp">${ob.after==='host'?'主人密码':'欢迎来到 Dee\'s Kingdom'}</h1><p class="sub">${ob.after==='host'?'输入只有主人知道的密码，这台手机就能布置主题':'输入家庭邀请码，进入家里的小邮箱'}</p><input class="big-in" id="obcode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="${ob.after==='host'?'主人密码':'家庭邀请码'}"><p class="cap" id="obcerr" style="min-height:20px;color:var(--red)"></p><div class="btns"><button class="btn pri wide" data-ob="join" id="objoin" disabled>${ob.after==='host'?'确认':'进入'}</button>${ob.after==='host'?'<button class="btn ghost wide" data-ob="close">算了</button>':''}</div>`
+   :s==='wait'?`<div class="obhero">${mailbox('ob')}</div><h1 class="disp">正在打开邮箱……</h1>`
+   :s==='welcome'?`<div class="obhero">${mailbox('ob')}</div><h1 class="disp">小邮箱</h1><p class="sub">进门时用手机贴一贴，<br>家会记住每一次回来。</p><div class="btns"><button class="btn pri wide" data-ob="name">开始</button></div>`
    :s==='pick'?`<h1 class="disp">你是谁？</h1><p class="sub">选好后，这台手机贴邮箱就记在你名下</p><div class="obgrid">${st.members.map(m=>`<button data-me="${esc(m.id)}">${ava(m,56)}<span>${esc(m.name)}</span></button>`).join('')}</div><div class="btns"><button class="btn ghost wide" data-ob="name">我是新来的</button></div>`
    :s==='name'?`<h1 class="disp">怎么称呼你？</h1><p class="sub">家人会在邮箱里看到这个名字</p><input class="big-in" id="obn" maxlength="12" placeholder="比如 妈妈、小满" autocomplete="off" value="${esc(ob.name)}" enterkeyhint="next"><div class="btns"><button class="btn pri wide" data-ob="animal" id="obnx"${ob.name.trim()?'':' disabled'}>下一步</button></div>`
    :s==='animal'?`<div class="obprev" id="obpv">${ava(me,132)}</div><h1 class="disp">选一枚邮票头像</h1><div class="picks c" id="oba">${pickList(ob.animal).map(([k,l])=>`<button class="pk" data-k="${k}" aria-pressed="${ob.animal===k}" aria-label="${l}">${ava({animal:k,color:ob.color},48)}</button>`).join('')}</div><div class="cols" id="obc">${COLORS.map(c=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-pressed="${ob.color===c}" aria-label="颜色"></button>`).join('')}</div><div class="btns"><button class="btn pri wide" data-ob="save">就是它</button></div>`
    :`<div class="obprev bump">${ava(me,132)}</div><h1 class="disp">你好，${esc(ob.name)}</h1><p class="sub">以后进门，把手机贴近小邮箱<br>就会自动打卡。</p><div class="btns"><button class="btn pri wide" data-ob="tapnow">${ob.after==='tap'?'打卡进门':'现在打第一次卡'}</button>${ob.after==='tap'?'':'<button class="btn ghost wide" data-ob="close">先逛逛</button>'}</div>`;
   b.className='obb in-'+dir;
+  const cin=$('#obcode',b);if(cin){setTimeout(()=>cin.focus(),RM?0:350);cin.oninput=()=>{$('#objoin',b).disabled=!cin.value.trim();$('#obcerr',b).textContent=''};cin.onkeydown=e=>{if(e.key==='Enter'&&cin.value.trim())joinFamily(cin.value)}}
   const inp=$('#obn',b);if(inp){setTimeout(()=>inp.focus(),RM?0:350);inp.oninput=()=>{ob.name=inp.value;$('#obnx',b).disabled=!inp.value.trim()};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())obGo('animal')}}
 }
 $('#obback').onclick=()=>{if(!ob.hist.length)return;ob.step=ob.hist.pop();drawOb('b')};
@@ -722,6 +732,7 @@ $('#ob').addEventListener('click',async e=>{
   const a=b.dataset.ob;
   if(a==='name'||a==='animal'){if(a==='animal'&&!ob.name.trim())return;obGo(a)}
   else if(a==='save'){const id=nid();if(await write(()=>S.set('members',id,{name:ob.name.trim(),animal:ob.animal,color:ob.color,at:Date.now()}))){await setMe(id);obGo('done')}}
+  else if(a==='join')joinFamily($('#obcode').value);
   else if(a==='tapnow'){closeOb();setTimeout(startTap,300)}
   else if(a==='close')closeOb();
 });
@@ -903,6 +914,7 @@ function openReader(id){
 
 /* ---------- actions ---------- */
 const A={
+  hostcode:()=>{closeSheet();openOb('code','host')},
   host:b=>openHost(b.dataset.d),invite:()=>{const e=todayEv();if(e)showInvite(e,{})},invok:()=>closeInvite(),
   tap:()=>startTap(),family:()=>openFamily(),addm:()=>editMember(null),editm:b=>editMember(st.members.find(m=>m.id===b.dataset.id)),
   switchme:()=>{closeSheet();openOb('pick')},
@@ -956,8 +968,69 @@ function start(){
   S.sub('mail',{order:['at','desc'],limit:300},rows=>{st.mail=rows.sort((a,b)=>b.at-a.at);update()},onErr);
   watchMonth(st.cal);
 }
+/* ---------- Supabase: anonymous device sign-in + family invite code ---------- */
+const SB={client:null};
+function makeSB(client,fam){
+  const cache={},ls=[];let loaded=false;
+  const rows=(c,w)=>Object.entries(cache[c]||{}).map(([id,d])=>({...d,id})).filter(r=>!w||r[w[0]]===w[2]);
+  const emit=c=>{for(const l of ls.slice())if(l.c===c)l.cb(rows(c,l.w),false)};
+  const put=(c,id,d)=>{(cache[c]??={})[id]=d},drop=(c,id)=>{if(cache[c])delete cache[c][id]};
+  const perr=e=>{const x=new Error(e?.message||'db');x.code=e?.code==='42501'||/row-level security|permission/i.test(e?.message||'')?'invalid_argument':'unavailable';return x};
+  const clone=d=>JSON.parse(JSON.stringify(d));
+  async function loadAll(){
+    const all=[];for(let from=0;;from+=1000){const {data,error}=await client.from('docs').select('coll,id,data').eq('family_id',fam).range(from,from+999);if(error)throw perr(error);all.push(...data);if(data.length<1000)break}
+    const touched=new Set([...Object.keys(cache),...all.map(r=>r.coll)]);for(const k of Object.keys(cache))delete cache[k];
+    for(const r of all)put(r.coll,r.id,r.data);loaded=true;for(const c of new Set([...touched,...ls.map(l=>l.c)]))emit(c)}
+  client.channel('docs-'+fam)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'docs',filter:'family_id=eq.'+fam},p=>{put(p.new.coll,p.new.id,p.new.data);emit(p.new.coll)})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'docs',filter:'family_id=eq.'+fam},p=>{put(p.new.coll,p.new.id,p.new.data);emit(p.new.coll)})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'docs'},p=>{const o=p.old||{};if(o.family_id===fam&&o.coll){drop(o.coll,o.id);emit(o.coll)}})
+    .subscribe();
+  let lastLoad=Date.now();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>5000){lastLoad=Date.now();loadAll().catch(()=>{})}});
+  return{loadAll,
+    sub(c,o,cb){const l={c,w:o.where,cb};ls.push(l);if(loaded)setTimeout(()=>cb(rows(c,o.where),false));return()=>{const i=ls.indexOf(l);if(i>=0)ls.splice(i,1)}},
+    async get(c,id){const {data,error}=await client.from('docs').select('data').eq('family_id',fam).eq('coll',c).eq('id',id).maybeSingle();if(error)throw perr(error);return data?clone(data.data):null},
+    async set(c,id,d){const {error}=await client.from('docs').upsert({family_id:fam,coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw perr(error);put(c,id,clone(d));emit(c)},
+    async del(c,id){const {error}=await client.from('docs').delete().eq('family_id',fam).eq('coll',c).eq('id',id);if(error)throw perr(error);drop(c,id);emit(c)}};
+}
+const famGet=()=>{try{return JSON.parse(localStorage.getItem('mb.fam')||'null')}catch(e){return null}};
+const famSet=f=>{try{localStorage.setItem('mb.fam',JSON.stringify(f))}catch(e){}};
+async function sbClient(){
+  const c=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'mb.sb'}});
+  let {data:{session}}=await c.auth.getSession();
+  if(!session){const r=await c.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+  return c;
+}
+async function sbBoot(f){
+  st.mode='sb';st.isOwner=f.role==='host';
+  st.assets={async upload(blob){const path=f.id+'/'+nid()+'.jpg';const {error}=await SB.client.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;return{id:'sb:'+path}}};
+  S.sb=makeSB(SB.client,f.id);start();
+  try{await S.sb.loadAll()}catch(e){onErr(e)}
+}
+let joining=false;
+async function joinFamily(code){
+  code=String(code||'').trim();if(!code||joining)return;joining=true;const btn=$('#objoin');if(btn){btn.disabled=true;btn.textContent='稍等……'}
+  try{
+    const {data,error}=await SB.client.rpc('join_family',{code});
+    if(error||!data?.length)throw error||new Error('wrong');
+    const f={id:data[0].family_id,role:data[0].role,name:data[0].family_name};famSet(f);
+    if(S.sb){st.isOwner=f.role==='host';closeOb();toast(st.isOwner?'你现在是主人了':'已加入');claimHost();update();return}
+    ob.step='wait';drawOb('0');await sbBoot(f);if(ob.step==='wait')closeOb();
+  }catch(e){const er=$('#obcerr');if(er)er.textContent=/wrong code|wrong/.test(e?.message||'')?(ob.after==='host'?'主人密码不对，再试一次':'邀请码不对，再试一次'):'连不上邮箱服务器，检查网络后再试';
+    if(btn){btn.disabled=false;btn.textContent=ob.after==='host'?'确认':'进入'}
+    if(!RM)$('#obcode')?.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})}
+  finally{joining=false}
+}
 async function init(){
   route();
+  if(typeof window.claude?.use!=='function'&&SB_URL&&window.supabase){
+    try{SB.client=await sbClient()}catch(e){toast('连不上邮箱服务器，暂时用本机模式');start();return}
+    let f=famGet();
+    if(f){try{const {data}=await SB.client.from('memberships').select('family_id,role').eq('family_id',f.id);if(data?.length){f.role=data[0].role;famSet(f)}else if(data)f=null}catch(e){}}
+    if(f)await sbBoot(f);else openOb('code');
+    return;
+  }
   if(typeof window.claude?.use==='function'){
     try{const db=await window.claude.use('db');if(db){S.db=db;st.mode='db'}}catch(e){}
     if(S.db){try{const u=await window.claude.use('user');st.uid=u?await u.id():null;st.isOwner=u?((await u.isOwner())??false):false}catch(e){}

@@ -47,6 +47,7 @@ $$;
 create or replace function public.join_family(code text)
 returns table (family_id uuid, role text, family_name text)
 language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
 declare fam families; r text;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
@@ -54,7 +55,7 @@ begin
   if not found then raise exception 'wrong code'; end if;
   r := case when fam.host_code = trim(code) then 'host' else 'member' end;
   insert into memberships as m (family_id, user_id, role) values (fam.id, auth.uid(), r)
-    on conflict (family_id, user_id) do update set role = case when excluded.role = 'host' then 'host' else m.role end;
+    on conflict on constraint memberships_pkey do update set role = case when excluded.role = 'host' then 'host' else m.role end;
   return query select fam.id, (select ms.role from memberships ms where ms.family_id = fam.id and ms.user_id = auth.uid()), fam.name;
 end $$;
 revoke all on function public.join_family(text) from public, anon;

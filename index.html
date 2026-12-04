@@ -1017,7 +1017,7 @@ async function joinFamily(code){
     const f={id:data[0].family_id,role:data[0].role,name:data[0].family_name};famSet(f);
     if(S.sb){st.isOwner=f.role==='host';closeOb();toast(st.isOwner?'你现在是主人了':'已加入');claimHost();update();return}
     ob.step='wait';drawOb('0');await sbBoot(f);if(ob.step==='wait')closeOb();
-  }catch(e){const er=$('#obcerr');if(er)er.textContent=/wrong code|wrong/.test(e?.message||'')?(ob.after==='host'?'主人密码不对，再试一次':'邀请码不对，再试一次'):'连不上邮箱服务器，检查网络后再试';
+  }catch(e){const er=$('#obcerr');if(er)er.textContent=/wrong code|wrong/.test(e?.message||'')?(ob.after==='host'?'主人密码不对，再试一次':'邀请码不对，再试一次'):'出错了：'+String(e?.message||e||'连不上邮箱服务器').slice(0,80);
     if(btn){btn.disabled=false;btn.textContent=ob.after==='host'?'确认':'进入'}
     if(!RM)$('#obcode')?.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})}
   finally{joining=false}

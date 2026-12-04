@@ -95,6 +95,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .spk path{transform-box:fill-box;transform-origin:center;animation:tw 3.2s ease-in-out infinite}
 @keyframes tw{0%,100%{transform:scale(.55);opacity:.45}50%{transform:scale(1);opacity:1}}
 .fly{position:fixed;left:0;top:0;width:58px;height:40px;margin:-20px 0 0 -29px;z-index:60;pointer-events:none;will-change:transform}
+.nphone{position:fixed;left:0;top:0;width:60px;height:92px;margin:-46px 0 0 -30px;z-index:60;pointer-events:none;filter:drop-shadow(0 10px 18px rgb(60 30 20/.25))}
+.nphone .w1,.nphone .w2{animation:tw 1s ease-in-out infinite}.nphone .w2{animation-delay:.25s}
 .bst{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px;z-index:61;pointer-events:none}
 
 /* ===== App shell ===== */
@@ -582,8 +584,8 @@ function enter(v){
   update(true);scrollTo(0,0);
 }
 function skHome(){return `<header class="top"><div><p class="cap" id="hdate"></p><h1 class="disp" id="hgreet"></h1></div><button class="mebtn" data-act="family" id="mebtn" aria-label="家人与设置"></button></header>
-  <button class="stage" data-act="tap" aria-label="轻触邮箱打卡">${mailbox('home')}</button>
-  <p class="hint" id="hhint">轻触邮箱，或用手机贴一贴</p>
+  <button class="stage" data-act="nudge" aria-label="小邮箱：用手机贴一下真实的邮箱来打卡">${mailbox('home')}</button>
+  <p class="hint" id="hhint">回家时，用手机贴一下门口的小邮箱</p>
   <div id="fest"></div>
   <section class="card pres" id="pres"></section>
   <div class="sh"><h2>冰箱便条</h2><button class="ibtn" data-act="compose" data-t="tip" aria-label="写便条">${I.plus}</button></div>
@@ -610,7 +612,7 @@ function upHome(first){
   $('#fest').innerHTML=ev?`<button class="fest" data-act="invite" style="--tint:${THEMES[ev.theme].tint}"><span class="ic">${tIcon(ev.theme,30)}</span><span class="tx"><b>今天是${esc(THEMES[ev.theme].name)}</b><p>${esc(ev.text||THEMES[ev.theme].text)}</p></span>${canHost()?`<span class="chip" data-act="host" data-d="${dKey(Date.now())}" style="height:36px;padding:0 12px">修改</span>`:''}</button>`
     :canHost()?`<button class="fest add" data-act="host" data-d="${dKey(Date.now())}"><span class="ic">${tIcon('friends',28)}</span><span class="tx"><b style="color:var(--ink)">今天要办点什么吗？</b><p style="font:14px var(--f-ui)">布置一个节日或聚会主题，给家人发邀请函</p></span></button>`:'';
   setMbx($('.stage .mbx'),{home:home.length>0,letters:st.mail.filter(unread).length});
-  $('#hhint').textContent=me&&st.presence[me.id]?.home?'你在家。轻触邮箱写信，或签退出门':'轻触邮箱，或用手机贴一贴';
+  $('#hhint').textContent=me&&st.presence[me.id]?.home?'你在家。出门时再贴一下小邮箱就能签退':'回家时，用手机贴一下门口的小邮箱';
   const names=home.map(m=>m.name);
   $('#pres').innerHTML=!st.members.length?`<p class="disp t">还没有家人</p><p class="sub" style="font-size:14px;margin-top:4px">轻触上面的邮箱，开始建立第一个档案</p>`:
     `<p class="disp t">${!home.length?'家里还没人':home.length===st.members.length?'全家都在家':esc(names.join('、'))+' 在家'}</p><div class="row">${st.members.map(m=>{const p=st.presence[m.id],h=p?.home;
@@ -671,6 +673,7 @@ function drawFamily(){
   sb.innerHTML=`<h2>家人</h2>${host?'<p class="cap" style="margin:-8px 0 8px">你是主人：点任何人可以编辑或删除档案</p>':''}${st.members.map(m=>{const p=st.presence[m.id],ed=host||m.id===st.me;return `<${ed?'button':'div'} class="mrow"${ed?` data-act="editm" data-id="${esc(m.id)}"`:''}>${ava(m,48)}<span class="i"><b>${esc(m.name)}</b>${m.id===st.config.owner?'<span class="host-tag">主人</span>':''}${m.id===st.me?'<span class="me-tag">我</span>':''}<small>${p?.home?'在家 · '+hm(p.inAt)+' 回来':p?.outAt?'出门了 · '+hm(p.outAt):'还没打过卡'}</small></span>${ed?'<svg class="ico" style="color:var(--ink2)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>':''}</${ed?'button':'div'}>`}).join('')}
   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn sec" style="flex:1" data-act="addm">${I.plus}添加家人</button><button class="btn ghost" data-act="switchme">切换身份</button></div>
   ${canHost()?`<button class="fest add" data-act="host" data-d="${dKey(Date.now())}" style="margin-top:18px"><span class="ic">${tIcon('christmas',28)}</span><span class="tx"><b style="color:var(--ink)">主人工具 · 布置主题</b><p style="font:14px var(--f-ui)">节日或聚会，家人贴邮箱时会收到邀请函</p></span></button>`:''}
+  <button class="btn ghost wide" data-act="manual" style="margin-top:8px">手机贴不了？手动打卡</button>
   <details class="nfc"${open?' open':''}><summary>把邮箱变成打卡器</summary><ol>
   <li>NFC Tools →「写」→「添加记录」→「网址/URL」，填入<br><code>${esc(TAG_URL)}</code> <button class="chip" data-act="copy" style="height:36px;margin-top:6px">复制网址</button></li>
   <li>点「写入」，把手机贴近邮箱；写好后可在「其他」里锁定标签。</li>
@@ -719,7 +722,7 @@ function drawOb(dir){
    :s==='pick'?`<h1 class="disp">你是谁？</h1><p class="sub">选好后，这台手机贴邮箱就记在你名下</p><div class="obgrid">${st.members.map(m=>`<button data-me="${esc(m.id)}">${ava(m,56)}<span>${esc(m.name)}</span></button>`).join('')}</div><div class="btns"><button class="btn ghost wide" data-ob="name">我是新来的</button></div>`
    :s==='name'?`<h1 class="disp">怎么称呼你？</h1><p class="sub">家人会在邮箱里看到这个名字</p><input class="big-in" id="obn" maxlength="12" placeholder="比如 妈妈、小满" autocomplete="off" value="${esc(ob.name)}" enterkeyhint="next"><div class="btns"><button class="btn pri wide" data-ob="animal" id="obnx"${ob.name.trim()?'':' disabled'}>下一步</button></div>`
    :s==='animal'?`<div class="obprev" id="obpv">${ava(me,132)}</div><h1 class="disp">选一枚邮票头像</h1><div class="picks c" id="oba">${pickList(ob.animal).map(([k,l])=>`<button class="pk" data-k="${k}" aria-pressed="${ob.animal===k}" aria-label="${l}">${ava({animal:k,color:ob.color},48)}</button>`).join('')}</div><div class="cols" id="obc">${COLORS.map(c=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-pressed="${ob.color===c}" aria-label="颜色"></button>`).join('')}</div><div class="btns"><button class="btn pri wide" data-ob="save">就是它</button></div>`
-   :`<div class="obprev bump">${ava(me,132)}</div><h1 class="disp">你好，${esc(ob.name)}</h1><p class="sub">以后进门，把手机贴近小邮箱<br>就会自动打卡。</p><div class="btns"><button class="btn pri wide" data-ob="tapnow">${ob.after==='tap'?'打卡进门':'现在打第一次卡'}</button>${ob.after==='tap'?'':'<button class="btn ghost wide" data-ob="close">先逛逛</button>'}</div>`;
+   :`<div class="obprev bump">${ava(me,132)}</div><h1 class="disp">你好，${esc(ob.name)}</h1><p class="sub">${ob.after==='tap'?'你刚刚贴了小邮箱，<br>马上为你打第一次卡。':'现在去门口，用手机贴一下小邮箱，<br>就会自动打第一次卡。'}</p><div class="btns">${ob.after==='tap'?'<button class="btn pri wide" data-ob="tapnow">打卡进门</button>':'<button class="btn pri wide" data-ob="close">好的，我去贴一下</button>'}</div>`;
   b.className='obb in-'+dir;
   const cin=$('#obcode',b);if(cin){setTimeout(()=>cin.focus(),RM?0:350);cin.oninput=()=>{$('#objoin',b).disabled=!cin.value.trim();$('#obcerr',b).textContent=''};cin.onkeydown=e=>{if(e.key==='Enter'&&cin.value.trim())joinFamily(cin.value)}}
   const inp=$('#obn',b);if(inp){setTimeout(()=>inp.focus(),RM?0:350);inp.oninput=()=>{ob.name=inp.value;$('#obnx',b).disabled=!inp.value.trim()};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())obGo('animal')}}
@@ -739,6 +742,19 @@ $('#ob').addEventListener('click',async e=>{
   else if(a==='tapnow'){closeOb();setTimeout(startTap,300)}
   else if(a==='close')closeOb();
 });
+
+/* ---------- nudge: show that the real mailbox is what you tap ---------- */
+let nudging=false;
+async function nudge(){
+  const svg=$('.stage .mbx');if(!svg||nudging)return;nudging=true;
+  const me=meM(),home=me&&st.presence[me.id]?.home;
+  if(!RM){const to=slotPoint(svg),e=document.createElement('div');e.className='nphone';
+    e.innerHTML=`<svg viewBox="0 0 60 92" width="60" height="92"><rect x="2" y="2" width="56" height="88" rx="12" fill="#4a2f2a"/><rect x="7" y="10" width="46" height="70" rx="6" fill="#fcf1e4"/><g fill="none" stroke="#d0594c" stroke-width="3" stroke-linecap="round"><path class="w1" d="M22 36a11 11 0 0 1 16 0"/><path class="w2" d="M17 30a18 18 0 0 1 26 0"/></g><circle cx="30" cy="46" r="3.5" fill="#d0594c"/></svg>`;
+    document.body.append(e);
+    const a=e.animate([{transform:`translate(${innerWidth+40}px,${to.y-20}px) rotate(18deg)`,opacity:0},{transform:`translate(${to.x+38}px,${to.y-30}px) rotate(-8deg)`,opacity:1,offset:.45},{transform:`translate(${to.x+20}px,${to.y-24}px) rotate(-14deg)`,opacity:1,offset:.6},{transform:`translate(${to.x+38}px,${to.y-30}px) rotate(-8deg)`,opacity:1,offset:.75},{transform:`translate(${innerWidth+40}px,${to.y-20}px) rotate(18deg)`,opacity:0}],{duration:1900,easing:'cubic-bezier(.45,0,.25,1)'});
+    setTimeout(()=>bump(svg),1100);await a.finished;e.remove()}
+  toast(home?'要出门时，去贴一下真的小邮箱就能签退':'回家后，用手机贴一下门口真的小邮箱就能打卡');nudging=false;
+}
 
 /* ---------- the tap ritual ---------- */
 let ritTimer;
@@ -917,6 +933,7 @@ function openReader(id){
 
 /* ---------- actions ---------- */
 const A={
+  nudge:()=>nudge(),manual:()=>{closeSheet();setTimeout(startTap,250)},
   hostcode:()=>{closeSheet();openOb('code','host')},
   host:b=>openHost(b.dataset.d),invite:()=>{const e=todayEv();if(e)showInvite(e,{})},invok:()=>closeInvite(),
   tap:()=>startTap(),family:()=>openFamily(),addm:()=>editMember(null),editm:b=>editMember(st.members.find(m=>m.id===b.dataset.id)),

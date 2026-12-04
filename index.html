@@ -708,7 +708,7 @@ async function setMe(id){st.me=id;try{id?localStorage.setItem('mb.me',id):localS
 
 /* ---------- onboarding ---------- */
 const ob={step:'',name:'',animal:'bear',color:COLORS[0],after:null,hist:[]};
-function openOb(step,after){Object.assign(ob,{step,name:'',animal:PICK[Math.floor(Math.random()*3)],color:COLORS[st.members.length%COLORS.length],after:after||null,hist:[]});$('#ob').classList.add('on');drawOb('0')}
+function openOb(step,after){st.obAsked=true;Object.assign(ob,{step,name:'',animal:PICK[Math.floor(Math.random()*3)],color:COLORS[st.members.length%COLORS.length],after:after||null,hist:[]});$('#ob').classList.add('on');drawOb('0')}
 function closeOb(){$('#ob').classList.remove('on');setTimeout(maybeInvite,500)}
 function obGo(step){ob.hist.push(ob.step);ob.step=step;drawOb('f')}
 function drawOb(dir){
@@ -746,6 +746,7 @@ $('#ob').addEventListener('click',async e=>{
 /* ---------- nudge: show that the real mailbox is what you tap ---------- */
 let nudging=false;
 async function nudge(){
+  if(!st.members.length)return openOb('welcome');if(!meM())return openOb('pick');
   const svg=$('.stage .mbx');if(!svg||nudging)return;nudging=true;
   const me=meM(),home=me&&st.presence[me.id]?.home;
   if(!RM){const to=slotPoint(svg),e=document.createElement('div');e.className='nphone';
@@ -970,7 +971,7 @@ function route(){
 }
 addEventListener('hashchange',route);
 function maybeTap(){if(st.pendingTap&&st.ready.m&&st.ready.p&&st.ready.e){st.pendingTap=false;startTap()}}
-function maybeOnboard(){if(st.obAsked||st.pendingTap||!st.ready.m)return;st.obAsked=true;
+function maybeOnboard(){if(st.obAsked||st.pendingTap||!st.ready.m||($('#ob').classList.contains('on')&&ob.step!=='wait'))return;st.obAsked=true;
   if(!st.members.length)openOb('welcome');else if(!meM())openOb('pick')}
 function watchMonth(m){
   const keep=new Set([mKey(Date.now()),m]);
@@ -1038,7 +1039,7 @@ async function joinFamily(code){
     if(error||!data?.length)throw error||new Error('wrong');
     const f={id:data[0].family_id,role:data[0].role,name:data[0].family_name};famSet(f);
     if(S.sb){st.isOwner=f.role==='host';closeOb();toast(st.isOwner?'你现在是主人了':'已加入');claimHost();update();return}
-    ob.step='wait';drawOb('0');await sbBoot(f);if(ob.step==='wait')closeOb();
+    ob.step='wait';drawOb('0');st.obAsked=false;await sbBoot(f);if(ob.step==='wait')closeOb();
   }catch(e){const er=$('#obcerr');if(er)er.textContent=/wrong code|wrong/.test(e?.message||'')?(ob.after==='host'?'主人密码不对，再试一次':'邀请码不对，再试一次'):'出错了：'+String(e?.message||e||'连不上邮箱服务器').slice(0,80);
     if(btn){btn.disabled=false;btn.textContent=ob.after==='host'?'确认':'进入'}
     if(!RM)$('#obcode')?.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})}

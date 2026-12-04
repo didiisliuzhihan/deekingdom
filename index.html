@@ -528,7 +528,8 @@ try{st.me=localStorage.getItem('mb.me')}catch(e){}
 const mem=id=>st.members.find(m=>m.id===id)||{id,name:'旧成员',animal:'bear',color:'#b08868'};
 const meM=()=>st.members.find(m=>m.id===st.me)||null;
 const strip=r=>{const o={...r};delete o.id;return o};
-const unread=x=>st.me&&x.type==='card'&&x.from!==st.me&&(x.to===st.me||x.to==='all')&&!(x.readBy||[]).includes(st.me);
+// Letters sent to the whole family before someone joined count as already read for them.
+const unread=x=>{if(!st.me||x.type!=='card'||x.from===st.me||!(x.to===st.me||x.to==='all')||(x.readBy||[]).includes(st.me))return false;const j=meM()?.at;return !(x.to==='all'&&typeof j==='number'&&x.at<j)};
 const photoSrc=x=>{if(SB_URL&&typeof x.photo==='string'&&/^sb:[0-9a-f-]{36}\/[a-z0-9]{6,24}\.jpg$/.test(x.photo))return SB_URL+'/storage/v1/object/public/photos/'+x.photo.slice(3);
   if(typeof x.photo==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x.photo))return '/_blob/'+x.photo;
   if(typeof x.photoData==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photoData))return x.photoData;return ''};

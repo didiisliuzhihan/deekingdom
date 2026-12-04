@@ -1,0 +1,16 @@
+{
+  "name": "小邮箱 · Dee's Kingdom",
+  "short_name": "小邮箱",
+  "description": "进门贴一贴，家会记住每一次回来。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f0e5",
+  "theme_color": "#f8f0e5",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

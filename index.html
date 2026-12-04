@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f0e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小邮箱">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Dee's Kingdom 的家庭小邮箱：进门贴一贴，家会记住每一次回来。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>小邮箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Quicksand:wght@500;700&family=Ma+Shan+Zheng&display=swap">
+<style>
+/* VOICE: quiet and tender, a storybook for one family; few words, generous air.
+   IDEA: a little arched mailbox in a corner of the home; letters peek out when someone has written, its flag rises when someone is home.
+   PICTURE: flat minimal mailbox with leaves, a flower and twinkling sparkles; every check-in is an envelope flying into its slot.
+   COLOUR and TYPE: warm paper cream, soft tomato red, sage/blush/sky envelopes, honey accent; ZCOOL KuaiLe display, Quicksand numbers, brush hand for postcards.
+   LAYOUT: one-column phone app, the mailbox is the hero and the main button; floating pill nav; sheets and full-screen moments slide in. */
+
+/* ===== Design tokens ===== */
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f0e5,#1b1720);--sf:light-dark(#fffaf4,#28222e);--sf2:light-dark(#f1e5d5,#322b38);
+--ink:light-dark(#4a2f2a,#f3e7dc);--ink2:light-dark(#957b72,#ab9c97);--line:light-dark(#ecdecd,#3a3240);
+--red:#d0594c;--red-d:#a9443a;--red-l:#ef9286;--ochre:#d98b52;--navy:#3f4b66;--cream:#fcf1e4;
+--sage:#dce6cf;--blush:#f7d8d1;--sky:#cfdcee;--sun:#f4c26b;--leaf:#93b67f;--leaf-d:#5f8a59;--spb:#8ea6c8;--spr:#e98f80;
+--note:light-dark(#fbe6a2,#4f4526);--note-ink:light-dark(#5a4416,#f8edc8);
+--sh1:0 1px 2px light-dark(rgb(74 47 42/.05),rgb(0 0 0/.3)),0 8px 24px light-dark(rgb(74 47 42/.07),rgb(0 0 0/.3));
+--sh2:0 24px 60px light-dark(rgb(60 30 20/.16),rgb(0 0 0/.5));
+--r1:14px;--r2:22px;--r3:30px;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+--e-out:cubic-bezier(.22,1,.36,1);--e-spring:cubic-bezier(.34,1.56,.64,1);--e-in:cubic-bezier(.55,0,1,.45);
+--t1:140ms;--t2:240ms;--t3:420ms;--t4:700ms;
+--f-ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+--f-d:"ZCOOL KuaiLe",var(--f-ui);--f-n:Quicksand,var(--f-ui);--f-h:"Ma Shan Zheng","Kaiti SC","STKaiti",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 var(--f-ui);overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:12px}
+.disp{font-family:var(--f-d);font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+.n{font-family:var(--f-n);font-weight:700;font-variant-numeric:tabular-nums}
+.cap{margin:0;font-size:13px;color:var(--ink2)}
+.sub{margin:0;color:var(--ink2);font-size:16px;text-wrap:pretty}
+
+/* ===== Components ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 26px;border-radius:999px;font-size:17px;font-weight:600;transition:transform var(--t1) var(--e-out),box-shadow var(--t2),opacity var(--t2);user-select:none;-webkit-user-select:none}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--red);color:var(--cream);box-shadow:0 8px 20px rgb(208 89 76/.28)}
+.btn.sec{background:var(--sf);border:1px solid var(--line)}
+.btn.ghost{color:var(--ink2)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.35;box-shadow:none;transform:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px;border-radius:999px;background:var(--sf);border:1px solid var(--line);font-size:15px;transition:transform var(--t1) var(--e-out),background var(--t2),border-color var(--t2)}
+.chip:active{transform:scale(.95)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ibtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sf);border:1px solid var(--line);transition:transform var(--t1) var(--e-out)}
+.ibtn:active{transform:scale(.9)}
+.ibtn svg,.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--sf);border-radius:var(--r2);box-shadow:var(--sh1)}
+.seg{position:relative;display:flex;background:var(--sf2);border-radius:999px;padding:4px}
+.seg button{position:relative;z-index:1;flex:1;height:38px;padding:0 16px;border-radius:999px;font-size:15px;color:var(--ink2);transition:color var(--t2)}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg .th{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--sf);box-shadow:var(--sh1);transition:transform var(--t3) var(--e-out),width var(--t3) var(--e-out)}
+.ava{display:block;flex:none}
+.hold{position:relative;overflow:hidden;-webkit-touch-callout:none;touch-action:manipulation}
+.hold::before{content:"";position:absolute;inset:0;background:var(--red-d);transform:scaleX(0);transform-origin:left;transition:transform .25s var(--e-out)}
+.hold.holding::before{transform:scaleX(1);transition:transform .75s linear}
+.hold span{position:relative}
+
+/* ===== Mailbox illustration ===== */
+.mbx{display:block;width:100%;height:100%;overflow:visible}
+.gsh{fill:var(--ink);opacity:.07}.rf{fill:var(--red)}.rd{fill:var(--red-d)}.slot{fill:var(--navy)}.flap{fill:var(--red-l)}.sunf{fill:var(--sun)}
+.hl{fill:none;stroke:var(--red-l);stroke-width:6;stroke-linecap:round;opacity:.7}
+.lbl{font:700 22px var(--f-n);fill:var(--cream);text-anchor:middle;letter-spacing:3px}
+.lf{fill:var(--leaf)}.lfd{fill:var(--leaf-d)}.ochre{fill:var(--ochre)}
+.stem,.gr{fill:none;stroke:var(--leaf-d);stroke-width:3;stroke-linecap:round}.gr{stroke:var(--leaf)}
+.mb{transform-box:view-box;transform-origin:128px 204px;animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012,.99)}}
+.flag{transform-box:view-box;transform-origin:192.5px 136px;transform:rotate(90deg);transition:transform .8s var(--e-spring)}
+.mbx.home .flag{transform:none}
+.lt{transform:translateY(42px);transition:transform .7s var(--e-spring)}
+.mbx.n1 .lt1,.mbx.n2 .lt2,.mbx.n3 .lt3{transform:none}
+.flap{transform-box:view-box;transform-origin:128px 113px}
+.recv .flap{animation:flap .9s var(--e-out)}
+@keyframes flap{25%,55%{transform:translateY(-6px) rotate(-9deg)}}
+.recv .mb{animation:squash .75s var(--e-out)}
+@keyframes squash{30%{transform:scale(1.07,.92)}62%{transform:scale(.97,1.04)}}
+.spk path{transform-box:fill-box;transform-origin:center;animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{transform:scale(.55);opacity:.45}50%{transform:scale(1);opacity:1}}
+.fly{position:fixed;left:0;top:0;width:58px;height:40px;margin:-20px 0 0 -29px;z-index:60;pointer-events:none;will-change:transform}
+.bst{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px;z-index:61;pointer-events:none}
+
+/* ===== App shell ===== */
+main{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom))}
+.view{display:block}
+.in-r{animation:inR var(--t3) var(--e-out)}.in-l{animation:inL var(--t3) var(--e-out)}.in-0{animation:in0 var(--t3) var(--e-out)}
+@keyframes inR{from{opacity:0;transform:translateX(28px)}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}}@keyframes in0{from{opacity:0;transform:translateY(10px)}}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 0 4px}
+.top h1{font-size:32px}
+.mebtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--sf);box-shadow:var(--sh1);transition:transform var(--t1) var(--e-out)}
+.mebtn:active{transform:scale(.9)}
+.stage{display:block;width:100%;max-width:340px;aspect-ratio:260/240;margin:6px auto 0;border-radius:40px;transition:transform var(--t2) var(--e-out)}
+.stage:active{transform:scale(.97)}
+.hint{text-align:center;font-size:13px;color:var(--ink2);margin:2px 0 0}
+.pres{margin-top:22px;padding:16px 18px}
+.pres .row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:12px 0 2px}
+.pp{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--ink2);flex:none;transition:opacity var(--t3),filter var(--t3)}
+.pp.out{opacity:.38;filter:grayscale(.8)}
+.pp.in b{color:var(--ink);font-weight:500}
+.pp .av{position:relative}
+.pp.in .av::after{content:"";position:absolute;right:0;bottom:2px;width:12px;height:12px;border-radius:50%;background:var(--sun);border:2px solid var(--sf)}
+.pres .t{font-size:17px}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:30px 0 12px}
+.sh h2{font:20px/1.2 var(--f-d);margin:0}
+.notes{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:10px 20px 18px;scrollbar-width:none}
+.note{position:relative;flex:none;width:158px;min-height:158px;scroll-snap-align:start;background:var(--note);color:var(--note-ink);padding:22px 14px 12px;border-radius:6px 6px 18px 6px;box-shadow:var(--sh1);transform:rotate(var(--r,0deg));display:flex;flex-direction:column;justify-content:space-between;font-size:15px;overflow-wrap:anywhere}
+.note::before{content:"";position:absolute;top:-8px;left:50%;width:54px;height:18px;margin-left:-27px;background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.18));transform:rotate(-3deg);border-radius:2px}
+.note footer{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.75;margin-top:10px}
+.note .dn{position:absolute;right:4px;bottom:4px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--note-ink);opacity:.55}
+.note .dn svg{width:18px;height:18px}
+.note.pop{animation:pop .6s var(--e-spring)}
+@keyframes pop{from{opacity:0;transform:translateY(-20px) scale(.8) rotate(-8deg)}}
+.note.peel{transition:transform .45s var(--e-in),opacity .45s;transform:translate(30px,60px) rotate(18deg);opacity:0}
+.note.add{background:none;border:2px dashed var(--line);color:var(--ink2);box-shadow:none;align-items:center;justify-content:center;gap:6px;transform:none}
+.note.add::before{display:none}
+.nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:color-mix(in srgb,var(--sf) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh1);z-index:20}
+.nav a{position:relative;display:flex;align-items:center;gap:6px;height:48px;padding:0 15px;border-radius:999px;color:var(--ink2);text-decoration:none;font-size:15px;transition:background var(--t3) var(--e-out),color var(--t3)}
+.nav a span{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width var(--t3) var(--e-out),opacity var(--t2)}
+.nav a[aria-current=page]{background:var(--red);color:var(--cream)}
+.nav a[aria-current=page] span{max-width:4em;opacity:1}
+.nav .dot{position:absolute;top:10px;left:31px;width:9px;height:9px;border-radius:50%;background:var(--sun);border:2px solid var(--sf);transform:scale(0);transition:transform var(--t3) var(--e-spring)}
+.nav .dot.on{transform:scale(1)}
+
+/* calendar */
+.cal{padding:12px 10px 10px;margin-top:16px;overflow:hidden;touch-action:pan-y}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk span{text-align:center;font-size:12px;color:var(--ink2);padding-bottom:6px}
+.grid{row-gap:2px}
+.dc{height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;gap:4px;transition:background var(--t2)}
+.dc .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 15px var(--f-n);transition:background var(--t2),color var(--t2)}
+.dc.td .num{background:var(--red);color:var(--cream)}
+.dc.sel{background:var(--sf2)}
+.dc .dots{display:flex;gap:2px;height:6px}
+.dc .dots i{width:6px;height:6px;border-radius:50%}
+.dc.fut{opacity:.4}
+.slide-r{animation:inR var(--t3) var(--e-out)}.slide-l{animation:inL var(--t3) var(--e-out)}
+.sum{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:14px -20px 0;padding:2px 20px}
+.sum div{flex:none;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--sf);box-shadow:var(--sh1);font-size:14px}
+.dd{margin-top:18px;padding:18px}
+.dd h3{font:20px/1.2 var(--f-d);margin:0 0 4px}
+.tl{list-style:none;margin:12px 0 0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:26px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.tl li{position:relative;display:flex;align-items:center;gap:12px;padding:7px 0;animation:in0 var(--t3) var(--e-out) both}
+.tl .tm{width:54px;flex:none;text-align:center;font:700 15px var(--f-n);background:var(--sf);position:relative;z-index:1}
+.tl .what{flex:1;font-size:15px}
+.tl .what small{display:block;color:var(--ink2);font-size:13px}
+.empty{color:var(--ink2);font-size:15px;margin:8px 0 0}
+
+/* mail */
+.feed{display:grid;gap:16px;margin-top:18px}
+.envs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.env{position:relative;aspect-ratio:3/2;border-radius:10px;background:var(--c);box-shadow:var(--sh1);perspective:600px;transition:transform var(--t2) var(--e-out);animation:pop .6s var(--e-spring) both}
+.env:active{transform:scale(.96)}
+.env .fl{position:absolute;inset:0 0 auto;height:60%;background:color-mix(in srgb,var(--c) 86%,#7a4a3a);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .45s var(--e-out),z-index 0s .2s;z-index:3;border-radius:10px 10px 0 0}
+.env .in{position:absolute;left:9%;right:9%;top:10%;bottom:8%;background:#fffdf9;border-radius:4px;transition:transform .5s var(--e-out) .18s;z-index:1}
+.env::after{content:"";position:absolute;inset:0;border-radius:10px;background:color-mix(in srgb,var(--c) 92%,#fff);clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);z-index:2}
+.env .seal{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:4;border-radius:50%;background:var(--sf);padding:3px;box-shadow:var(--sh1);transition:opacity var(--t2)}
+.env .who{position:absolute;left:0;right:0;bottom:-26px;text-align:center;font-size:13px;color:var(--ink2)}
+.env.open .fl{transform:rotateX(180deg);z-index:0}
+.env.open .seal{opacity:0}
+.env.open .in{transform:translateY(-46%)}
+.envs{margin-bottom:22px}
+.pc{display:block;width:100%;text-align:left;background:var(--sf);border-radius:var(--r2);box-shadow:var(--sh1);overflow:hidden;transition:transform var(--t2) var(--e-out);animation:in0 var(--t3) var(--e-out) both}
+.pc:active{transform:scale(.98)}
+.pc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--sf2)}
+.pc .bd{padding:14px 16px 14px}
+.pc .msg{font:20px/1.5 var(--f-h);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc .meta{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--ink2)}
+
+/* ===== Layers: sheet, moments, composer, reader, onboarding ===== */
+.scrim{position:fixed;inset:0;background:rgb(40 20 14/.32);opacity:0;pointer-events:none;transition:opacity var(--t3);z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg);border-radius:30px 30px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform var(--t3) var(--e-out),visibility 0s linear var(--t3);z-index:41;overscroll-behavior:contain}
+.sheet.on{transform:none;visibility:visible;transition:transform var(--t3) var(--e-out)}
+.handle{display:block;width:100%;height:26px;touch-action:none;cursor:grab}
+.handle::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 0}
+.sheet h2{font:26px/1.1 var(--f-d);margin:2px 0 14px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 6px;border-bottom:1px solid var(--line);transition:background var(--t2)}
+.mrow:active{background:var(--sf2)}
+.mrow .i{flex:1}.mrow b{font-weight:600}.mrow small{display:block;color:var(--ink2);font-size:13px}
+.me-tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--sun);color:#4a2f2a;margin-left:6px;vertical-align:2px}
+details.nfc{margin-top:18px;background:var(--sf);border-radius:var(--r2);padding:4px 16px}
+details.nfc summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;font-weight:600}
+details.nfc summary::-webkit-details-marker{display:none}
+details.nfc summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform var(--t2)}
+details.nfc[open] summary::after{transform:rotate(-135deg)}
+details.nfc ol{margin:0 0 14px;padding-left:20px;font-size:15px}details.nfc li{margin:8px 0}
+code{overflow-wrap:anywhere;background:var(--sf2);padding:2px 6px;border-radius:6px;font-size:13px}
+.foot{font-size:13px;color:var(--ink2);margin:16px 4px 0}
+.fld{display:block;font-size:13px;color:var(--ink2);margin:18px 0 8px}
+.tin{width:100%;height:52px;font-size:17px;background:var(--sf);border:1.5px solid var(--line);border-radius:var(--r1);padding:0 16px;transition:border-color var(--t2)}
+.tin:focus{outline:none;border-color:var(--red)}
+.picks{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.pk{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--sf);border:2.5px solid transparent;transition:transform var(--t2) var(--e-spring),border-color var(--t2)}
+.pk[aria-pressed=true]{border-color:var(--red);transform:scale(1.08)}
+.cols{display:flex;gap:10px;flex-wrap:wrap;padding:4px 2px}
+.cl{width:36px;height:36px;border-radius:50%;background:var(--c);transition:transform var(--t2) var(--e-spring),box-shadow var(--t2)}
+.cl[aria-pressed=true]{transform:scale(1.15);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.layer{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity var(--t3) var(--e-out),visibility 0s linear var(--t3);overflow:auto;overscroll-behavior:contain}
+.layer.on{opacity:1;visibility:visible;transition:opacity var(--t3) var(--e-out)}
+/* moment */
+#rit{background:radial-gradient(120% 70% at 50% 30%,color-mix(in srgb,var(--sun) 22%,transparent),transparent 70%),var(--bg);align-items:center;justify-content:center;padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));text-align:center}
+.rstage{width:min(64vw,260px);aspect-ratio:260/240;transform:scale(.8);opacity:0;transition:transform .7s var(--e-spring),opacity .4s}
+#rit.on .rstage{transform:none;opacity:1}
+.rtx>*{opacity:0;transform:translateY(12px);transition:opacity .5s var(--e-out),transform .5s var(--e-out)}
+.rtx.show>*{opacity:1;transform:none}
+.rtx.show>:nth-child(2){transition-delay:.08s}.rtx.show>:nth-child(3){transition-delay:.16s}
+.rtx h2{font-size:38px;margin:14px 0 8px}
+.ract{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px;max-width:360px}
+.ract>*{animation:in0 .5s var(--e-out) both}
+.ract>:nth-child(2){animation-delay:.06s}.ract>:nth-child(3){animation-delay:.12s}.ract>:nth-child(4){animation-delay:.18s}
+.ract .btn{flex:1 1 100%}
+.rlink{margin-top:16px;font-size:14px;color:var(--ink2)}
+.rlink button{color:var(--red);font-weight:600;padding:8px}
+/* composer */
+.ctop{position:sticky;top:0;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);z-index:2}
+.ctop .seg{width:190px}
+.send{height:44px;padding:0 20px;border-radius:999px;background:var(--red);color:var(--cream);font-weight:600;transition:opacity var(--t2),transform var(--t1)}
+.send:disabled{opacity:.3}.send:active{transform:scale(.94)}
+.cstage{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 18px 30px}
+.paper{position:relative;width:100%;max-width:420px;background:#fffdf8;color:#4a2f2a;border-radius:18px;box-shadow:var(--sh2);padding:14px;transition:background var(--t3) var(--e-out),border-radius var(--t3),max-width var(--t3) var(--e-out),transform var(--t3) var(--e-out)}
+.paper.tip{background:var(--note);color:var(--note-ink);max-width:320px;border-radius:8px 8px 26px 8px;transform:rotate(-1.5deg)}
+.ph{display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#f3eadf;color:#a08a80;max-height:300px;aspect-ratio:4/3;cursor:pointer;transition:max-height var(--t3) var(--e-out),opacity var(--t2),margin var(--t3)}
+.ph img{width:100%;height:100%;object-fit:cover;animation:in0 .5s var(--e-out)}
+.paper.tip .ph{max-height:0;opacity:0;margin:0}
+.ph .pe{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+.ph .pe svg{width:30px;height:30px}
+.wr{position:relative;margin-top:12px}
+.wr textarea{display:block;width:100%;min-height:150px;resize:none;border:0;background:repeating-linear-gradient(transparent 0 33px,rgb(74 47 42/.12) 33px 34px);font:22px/34px var(--f-h);color:inherit;padding:0 64px 0 4px}
+.paper.tip .wr textarea{background:none;padding-right:4px;min-height:170px}
+.wr textarea:focus{outline:none}
+.wr textarea::placeholder{color:rgb(74 47 42/.35)}
+.stp{position:absolute;right:0;top:0;width:54px;height:64px;border:2px dashed rgb(208 89 76/.5);border-radius:4px;display:grid;place-items:center;background:#fff7ef;transition:opacity var(--t2),transform var(--t3) var(--e-spring)}
+.paper.tip .stp{opacity:0;transform:scale(.6)}
+.to{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed rgb(74 47 42/.18);overflow-x:auto;scrollbar-width:none}
+.to>span{flex:none;font-size:14px;opacity:.7}
+.to .chip{background:transparent;border-color:rgb(74 47 42/.18);color:inherit;height:40px;padding:0 12px 0 4px;flex:none}
+.to .chip.all{padding:0 14px}
+.to .chip[aria-pressed=true]{background:#4a2f2a;color:#fffdf8;border-color:#4a2f2a}
+.cmeta{margin-top:14px;font-size:13px;color:var(--ink2);text-align:center;min-height:20px}
+/* reader */
+#rd{align-items:center;padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+#rd .x{align-self:flex-end}
+.big-pc{width:100%;max-width:440px;margin-top:8px;background:#fffdf8;color:#4a2f2a;border-radius:18px;box-shadow:var(--sh2);padding:14px;transform:translateY(30px) scale(.94);opacity:0;transition:transform .6s var(--e-spring),opacity .35s}
+#rd.on .big-pc{transform:none;opacity:1}
+.big-pc img{display:block;width:100%;border-radius:12px}
+.big-pc .msg{font:24px/1.55 var(--f-h);white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 4px 6px}
+.big-pc .meta{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.7;margin:0 4px}
+.racts{display:flex;gap:10px;margin-top:22px;width:100%;max-width:440px}
+.racts .btn{flex:1}
+/* onboarding */
+#ob{padding:calc(14px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))}
+.obtop{display:flex;align-items:center;justify-content:space-between;height:44px}
+.dots3{display:flex;gap:6px}.dots3 i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width var(--t3) var(--e-out),background var(--t3)}
+.dots3 i.on{width:22px;background:var(--red)}
+.obb{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:420px;width:100%;margin:0 auto;text-align:center;gap:14px}
+.obb.in-f{animation:inR var(--t3) var(--e-out)}.obb.in-b{animation:inL var(--t3) var(--e-out)}.obb.in-0{animation:in0 .6s var(--e-out)}
+.obb h1{font-size:34px}
+.obhero{width:min(70vw,280px);aspect-ratio:260/240;margin:0 auto 6px}
+.obprev{margin:0 auto;width:132px;height:132px}
+.obprev.bump{animation:bump .5s var(--e-spring)}
+@keyframes bump{0%{transform:scale(.85)}}
+.big-in{width:100%;font:28px/1.2 var(--f-d);text-align:center;background:none;border:0;border-bottom:2px solid var(--line);padding:14px 4px;margin:18px 0 10px;transition:border-color var(--t2)}
+.big-in:focus{outline:none;border-color:var(--red)}
+.obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.obgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:var(--r2);background:var(--sf);box-shadow:var(--sh1);transition:transform var(--t2) var(--e-spring)}
+.obgrid button:active{transform:scale(.94)}
+.picks.c{justify-content:center;flex-wrap:wrap}
+.obb .cols{justify-content:center}
+.obb .btns{display:flex;flex-direction:column;gap:6px;margin-top:18px}
+/* toast */
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 40px));opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:999px;box-shadow:var(--sh2);z-index:70;font-size:15px;max-width:92vw;transition:transform var(--t3) var(--e-spring),opacity var(--t2)}
+.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{height:34px;padding:0 14px;border-radius:999px;background:var(--sun);color:#4a2f2a;font-weight:600}
+/* ===== Themes (festivals and gatherings) ===== */
+body[data-fest]{background:linear-gradient(180deg,light-dark(var(--tint),color-mix(in srgb,var(--tint) 16%,#1b1720)) 0,var(--bg) 75vh) no-repeat var(--bg)}
+.fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fx.in{position:absolute}
+main{position:relative;z-index:1}
+.fx i{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);opacity:var(--o,1);animation:fall var(--d) linear var(--dl) infinite}
+.fx i.up{top:auto;bottom:-24px;animation-name:rise}
+.fx i.cf{height:calc(var(--s)*.55);border-radius:2px;animation-name:fallspin}
+.fx .sn{border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgb(120 145 180/.28)}
+.fx .bb{border-radius:50%;border:1.5px solid light-dark(rgb(208 89 76/.35),rgb(255 200 170/.35))}
+.fx svg{display:block;width:100%;height:100%}
+@keyframes fall{to{transform:translate(var(--sw),calc(var(--h,100vh) + 48px))}}
+@keyframes fallspin{to{transform:translate(var(--sw),calc(var(--h,100vh) + 48px)) rotate(720deg)}}
+@keyframes rise{0%{transform:none;opacity:0}15%{opacity:var(--o,1)}100%{transform:translate(var(--sw),calc(-1*var(--h,100vh) - 48px));opacity:0}}
+.dco{transform-box:fill-box;transform-origin:center bottom;animation:pop .7s var(--e-spring) both}
+.blink{animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}
+.swing{transform-box:view-box;animation:swing 3s ease-in-out infinite}@keyframes swing{50%{transform:rotate(7deg)}}
+.bob{transform-box:fill-box;animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.steam{transform-box:fill-box;animation:steam 2.4s ease-in infinite}@keyframes steam{0%{transform:translateY(6px);opacity:0}30%{opacity:.8}100%{transform:translateY(-18px);opacity:0}}
+.flm{transform-box:fill-box;transform-origin:center bottom;animation:flick 1.8s ease-in-out infinite}@keyframes flick{50%{transform:scale(.94,1.07) skewX(-2deg)}}
+.fest{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:16px;padding:14px 16px;border-radius:var(--r2);background:var(--sf);box-shadow:var(--sh1);transition:transform var(--t1) var(--e-out);animation:in0 var(--t3) var(--e-out)}
+.fest:active{transform:scale(.98)}
+.fest .ic{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:light-dark(var(--tint),color-mix(in srgb,var(--tint) 22%,#28222e))}
+.fest .tx{flex:1}.fest b{font:18px/1.2 var(--f-d);font-weight:400}
+.fest p{margin:3px 0 0;font:18px/1.35 var(--f-h);color:var(--ink2);overflow-wrap:anywhere}
+.fest.add{background:none;box-shadow:none;border:1.5px dashed var(--line);color:var(--ink2)}
+.fest.add .ic{background:var(--sf2)}
+.crown{position:absolute;top:-9px;left:50%;width:22px;height:16px;margin-left:-11px;z-index:1}
+.host-tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--red);color:var(--cream);margin-left:6px;vertical-align:2px}
+.dc{position:relative}.dc .fi{position:absolute;top:1px;right:2px;width:15px;height:15px}
+.fcard{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:light-dark(var(--tint),color-mix(in srgb,var(--tint) 20%,#28222e));margin:12px 0 4px}
+.fcard b{font:17px/1.2 var(--f-d);font-weight:400}.fcard p{margin:2px 0 0;font:17px/1.35 var(--f-h);overflow-wrap:anywhere}
+.dchips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dchips .chip{height:40px;padding:0 14px}
+.dchips input{border:0;background:none;color:inherit;font:inherit;height:38px;max-width:150px}
+.hprev{position:relative;height:210px;border-radius:var(--r2);overflow:hidden;display:grid;place-items:center;margin-top:14px;background:light-dark(var(--tint),color-mix(in srgb,var(--tint) 18%,#28222e));transition:background var(--t3)}
+.hprev .w{position:relative;z-index:1;width:190px;aspect-ratio:260/240}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:18px;background:var(--sf);border:2px solid transparent;font-size:14px;transition:transform var(--t2) var(--e-spring),border-color var(--t2)}
+.tc[aria-pressed=true]{border-color:var(--red);transform:scale(1.04)}
+.ta{height:auto;min-height:86px;padding:10px 14px;resize:none;font:21px/1.45 var(--f-h)}
+#inv{align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(180deg,light-dark(var(--tint),color-mix(in srgb,var(--tint) 18%,#1b1720)),var(--bg))}
+#inv .w{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.ienv{width:min(76vw,290px);aspect-ratio:3/2;animation:none;border-radius:14px}
+.ienv .seal{top:58%;width:58px;height:58px;padding:0;display:grid;place-items:center;background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 35%,transparent)}
+.ienv .seal svg{width:30px;height:30px}
+.letter{width:min(90vw,380px);background:#fffdf8;color:#4a2f2a;border-radius:22px;box-shadow:var(--sh2);padding:24px 22px 20px}
+.letter .cap{color:#957b72}
+.letter h2{font-size:34px;margin:6px 0 2px}
+.letter .hand{font:24px/1.5 var(--f-h);margin:10px 0 6px;overflow-wrap:anywhere}
+.letter .sign{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#957b72}
+.letter .art{position:relative;width:200px;aspect-ratio:260/240;margin:8px auto 0}
+.stampline{display:inline-block;margin-top:6px;padding:4px 14px;border:1.5px dashed var(--red);border-radius:999px;color:var(--red);font:700 13px var(--f-n);transform:rotate(-3deg)}
+@media (prefers-reduced-motion:reduce){.fx{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (max-width:360px){.top h1{font-size:28px}.dc{height:46px}}
+</style>
+</head>
+<body>
+<div class="fx" id="fxg" aria-hidden="true"></div>
+<main id="view" class="view" aria-live="polite"></main>
+<nav class="nav" aria-label="主导航">
+<a href="#home" data-v="home"><svg class="ico" viewBox="0 0 24 24"><path d="M5 20V10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v10zM9 11h6"/></svg><span>邮箱</span></a>
+<a href="#calendar" data-v="calendar"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>日历</span></a>
+<a href="#mail" data-v="mail"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/></svg><span>信件</span><i class="dot" id="mdot"></i></a>
+</nav>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="面板"><button class="handle" id="handle" aria-label="收起"></button><div id="sb"></div></section>
+<section class="layer" id="rit" role="dialog" aria-modal="true" aria-label="打卡">
+  <div class="fx in" id="ritfx" aria-hidden="true"></div>
+  <div class="rstage" id="rstage" style="position:relative;z-index:1"></div>
+  <div class="rtx" id="rtx"><p class="cap" id="rcap"></p><h2 class="disp" id="rtitle"></h2><p class="sub" id="rsub"></p></div>
+  <div class="ract" id="ract"></div><div class="rlink" id="rlink"></div>
+</section>
+<section class="layer" id="cmp" role="dialog" aria-modal="true" aria-label="写信">
+  <div class="ctop"><button class="ibtn" data-act="cclose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="seg" id="cseg"><i class="th"></i><button data-k="card">明信片</button><button data-k="tip">便条</button></div>
+  <button class="send" id="csend" disabled>寄出</button></div>
+  <div class="cstage"><div class="paper" id="paper">
+    <label class="ph" for="cfile" id="ph"><span class="pe"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>添加一张照片</span></label>
+    <input type="file" id="cfile" accept="image/*" hidden>
+    <div class="wr"><textarea id="ctext" rows="4" maxlength="300" aria-label="想说的话"></textarea><div class="stp" id="cstp"></div></div>
+    <div class="to" id="cto"></div>
+  </div><p class="cmeta" id="cmeta"></p></div>
+</section>
+<section class="layer" id="rd" role="dialog" aria-modal="true" aria-label="明信片">
+  <button class="ibtn x" data-act="rdclose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="rdb" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+</section>
+<section class="layer" id="ob" role="dialog" aria-modal="true" aria-label="欢迎">
+  <div class="obtop"><button class="ibtn" id="obback" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="dots3" id="obdots"><i></i><i></i><i></i></div><span style="width:44px"></span></div>
+  <div class="obb" id="obb"></div>
+</section>
+<section class="layer" id="inv" role="dialog" aria-modal="true" aria-label="邀请函"><div class="fx in" id="invfx" aria-hidden="true"></div><div class="w" id="invw"></div></section>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span></div>
+<script>
+{
+// The link written into the NFC tag inside the mailbox: this page's address followed by #tap.
+const TAG_URL=window.claude?'https://claude.ai/artifact/HGCM1pzL7w2e8yivmvDcF9#tap':location.origin+location.pathname+'#tap';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mKey=t=>dKey(t).slice(0,7);
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const WK='日一二三四五六';
+const dayLabel=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+WK[d.getDay()]};
+const dur=ms=>{const m=Math.max(1,Math.round(ms/60000));if(m<60)return m+' 分钟';const h=Math.floor(m/60);return h+' 小时'+(m%60?' '+m%60+' 分':'')};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HOUR=3600e3;
+const ANIMALS=[['soot','小煤球'],['flame','小火苗'],['hand','缝合小手'],['bear','小熊'],['cat','小猫'],['rabbit','兔子'],['fox','狐狸'],['panda','熊猫'],['chick','小鸡']];
+const PICK=['soot','flame','hand','bear','cat','rabbit'];
+const pickList=cur=>ANIMALS.filter(a=>PICK.includes(a[0])||a[0]===cur);
+const COLORS=['#eab05a','#7fa6d6','#8dbb7c','#b498d6','#ee9bb0','#b08868','#6fbdb5','#e07a6c'];
+const OLD=['#f2a93b','#4f9fd8','#6cbf7a','#b77fd6','#f07aa0','#a0714f','#3fb8b0','#e5483b'];
+const colorOf=m=>{const c=m?.color;if(COLORS.includes(c))return c;const i=OLD.indexOf(c);return i>=0?COLORS[i]:COLORS[5]};
+const ENV=['var(--sage)','var(--blush)','var(--sky)'];
+const THEMES={
+  christmas:{name:'圣诞夜',g:'节日',tint:'#dbe9dc',text:'今晚一起装饰圣诞树，热可可管够。'},
+  newyear:{name:'新年',g:'节日',tint:'#fbd8cf',text:'新年快乐！今晚守岁，饺子和糖葫芦都备好了。'},
+  date:{name:'约会日',g:'聚会',tint:'#f8d9e0',text:'今晚只属于我们，七点见。'},
+  friends:{name:'密友小聚',g:'聚会',tint:'#e5ddf3',text:'老朋友们，今晚来家里坐坐吧。'},
+  hotpot:{name:'火锅局',g:'聚会',tint:'#fbdcc6',text:'锅底已经咕嘟咕嘟了，快回家涮肉！'}};
+const HEART='M0 10C-12 0-18-6-18-12C-18-18-13-22-8-22C-4-22-1-20 0-17C1-20 4-22 8-22C13-22 18-18 18-12C18-6 12 0 0 10Z';
+const TICON={christmas:'<path d="M12 2L6 11h3l-4 6h14l-4-6h3z" fill="#5f8a59"/><rect x="10.5" y="17" width="3" height="4" fill="#8a5a3a"/><circle cx="12" cy="2.5" r="1.6" fill="#f4c26b"/>',
+  newyear:'<rect x="7" y="8" width="7" height="13" rx="1.5" fill="#d6372b" transform="rotate(-20 10.5 14.5)"/><rect x="7" y="8" width="7" height="2.4" fill="#f4c26b" transform="rotate(-20 10.5 14.5)"/><path d="M13 7q2-3 5-3" stroke="#a9443a" stroke-width="1.5" fill="none"/><circle cx="18.5" cy="4" r="2" fill="#f4c26b"/>',
+  date:'<path d="M12 20C5 15 3 12 3 9C3 6.2 5.2 4 8 4C9.7 4 11.2 5 12 6.3C12.8 5 14.3 4 16 4C18.8 4 21 6.2 21 9C21 12 19 15 12 20Z" fill="#e8707f"/>',
+  friends:'<ellipse cx="10" cy="9" rx="6" ry="7" fill="#8ea6c8"/><path d="M10 16q-1 3 1 6" stroke="#9a7b6f" fill="none"/><circle cx="18.5" cy="5" r="1.6" fill="#f4c26b"/><circle cx="18" cy="12.5" r="1.4" fill="#e98f80"/><circle cx="20" cy="18" r="1.2" fill="#93b67f"/>',
+  hotpot:'<path d="M3 12h18a9 7.5 0 0 1-18 0z" fill="#6b5f5a"/><ellipse cx="12" cy="12" rx="9" ry="2.4" fill="#d4472f"/><path d="M8 9q-1-2 0-4M12 9q-1-2 0-4M16 9q-1-2 0-4" stroke="#b5a59f" stroke-width="1.4" fill="none" stroke-linecap="round"/>'};
+const tIcon=(t,n=24)=>TICON[t]?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true">${TICON[t]}</svg>`:'';
+const dg=(x,d=0)=>`<g class="dco" style="animation-delay:${d}ms">${x}</g>`;
+function decoBack(t){return t==='christmas'?`<ellipse cx="128" cy="207" rx="116" ry="10" fill="#fffaf4"/>`:''}
+function decoFront(t){
+  if(t==='christmas'){const b=[[72,98],[80,80],[96,68],[117,63],[139,63],[160,68],[176,80],[184,98]],cs=['#f4c26b','#e98f80','#8ea6c8','#93b67f'];
+    return dg(`<path d="M62 103Q62 56 108 56H148Q194 56 194 103Q186 92 178 99Q170 88 160 97Q150 86 139 96Q128 86 117 96Q106 86 96 97Q86 88 78 99Q70 92 62 103Z" fill="#fffaf4"/>`)
+     +dg(`<path d="M70 102Q74 72 100 66Q128 60 156 66Q182 72 186 102" fill="none" stroke="#6b4f45" stroke-width="1.3"/>${b.map(([x,y],i)=>`<circle cx="${x}" cy="${y+3}" r="3.4" fill="${cs[i%4]}" class="blink" style="animation-delay:${i*.2}s"/>`).join('')}`,120)
+     +dg(`<rect x="38" y="194" width="8" height="13" rx="2" fill="#8a5a3a"/><path d="M42 136L24 166H60ZM42 152L20 184H64ZM42 168L16 201H68Z" fill="#4f7d4f"/><path d="M42 136L24 166H42ZM42 152L20 184H42ZM42 168L16 201H42Z" fill="#6a9a64"/><circle cx="35" cy="162" r="2.6" fill="#e98f80"/><circle cx="50" cy="178" r="2.6" fill="#8ea6c8"/><circle cx="31" cy="194" r="2.6" fill="#f4c26b"/><circle cx="54" cy="195" r="2.6" fill="#e98f80"/><g transform="translate(42 133) scale(.75)"><path d="${STAR}" fill="var(--sun)" class="blink"/></g>`,240)}
+  if(t==='newyear')return dg(`<path d="M68 70C58 92 56 120 56 150" fill="none" stroke="#a9443a" stroke-width="2"/>${[0,1,2,3,4,5].map(i=>{const y=86+i*12,x=63-i*1.3,a=i%2?28:-28;return `<g transform="rotate(${a} ${x} ${y})"><rect x="${x-4}" y="${y-7}" width="8" height="14" rx="2" fill="#d6372b"/><rect x="${x-4}" y="${y-7}" width="8" height="2.6" fill="#f4c26b"/></g>`}).join('')}<g transform="translate(56 160) scale(.6)"><path d="${STAR}" fill="#f4c26b" class="blink"/></g>`)
+     +dg(`<path d="M238 208V116" stroke="#c89a6a" stroke-width="2.5" stroke-linecap="round"/>${[124,139,154,169].map(y=>`<circle cx="238" cy="${y}" r="7.6" fill="#d63a35"/><circle cx="235.5" cy="${y-2.6}" r="2" fill="#fff" opacity=".6"/>`).join('')}`,140)
+     +dg(`<g class="swing" style="transform-origin:224px 0px"><path d="M224 0V24" stroke="#a9443a" stroke-width="1.5"/><rect x="216" y="22" width="16" height="4" rx="1" fill="#f4c26b"/><ellipse cx="224" cy="38" rx="14" ry="12" fill="#d6372b"/><path d="M224 26V50M216 28Q210 38 216 48M232 28Q238 38 232 48" stroke="#a9443a" stroke-width="1" fill="none" opacity=".6"/><rect x="216" y="49" width="16" height="4" rx="1" fill="#f4c26b"/><path d="M224 53v11" stroke="#f4c26b" stroke-width="2"/></g>`,260);
+  if(t==='date')return dg(`<path d="M194 134C204 110 214 84 226 56" fill="none" stroke="#c98e85" stroke-width="1.2"/><g class="bob"><g transform="translate(226 46) scale(.95)"><path d="${HEART}" fill="#e8707f"/><path d="M-11-14Q-10-18-6-18" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6" stroke-linecap="round"/></g></g>`)
+     +dg(`<g class="bob" style="animation-delay:-1.3s"><g transform="translate(40 118) scale(.5)"><path d="${HEART}" fill="#ee9bb0"/></g></g><g class="bob" style="animation-delay:-.6s"><g transform="translate(24 140) scale(.32)"><path d="${HEART}" fill="#f7b6c2"/></g></g>`,140)
+     +dg(`<circle cx="36" cy="196" r="6" fill="#e8707f"/><circle cx="44" cy="193" r="5" fill="#ee9bb0"/><circle cx="40" cy="200" r="5" fill="#d85c6c"/>`,220);
+  if(t==='friends'){const cs=['var(--sage)','var(--blush)','var(--sky)','var(--sun)'];
+    return dg(`<path d="M114 62L128 24L142 62Z" fill="var(--sky)"/><path d="M119 50L137 44M123 38L133 34" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/><circle cx="128" cy="23" r="4.6" fill="var(--blush)"/>`)
+     +dg(`<path d="M10 40Q128 90 250 40" fill="none" stroke="#9a7b6f" stroke-width="1.3"/>${[1,2,3,4,5,6,7,8,9].map(i=>{const u=i/10,x=(1-u)**2*10+2*(1-u)*u*128+u*u*250,y=(1-u)**2*40+2*(1-u)*u*90+u*u*40;return `<path d="M${(x-7).toFixed(1)} ${y.toFixed(1)}H${(x+7).toFixed(1)}L${x.toFixed(1)} ${(y+15).toFixed(1)}Z" fill="${cs[i%4]}"/>`}).join('')}`,120)
+     +dg(`<path d="M30 110Q40 140 60 162M50 92Q56 130 62 162" fill="none" stroke="#9a7b6f" stroke-width="1"/><g class="bob"><ellipse cx="30" cy="98" rx="11" ry="13" fill="var(--blush)"/></g><g class="bob" style="animation-delay:-1.4s"><ellipse cx="50" cy="80" rx="11" ry="13" fill="var(--sky)"/></g>`,220)}
+  if(t==='hotpot')return dg(`<path d="M50 182L86 144M55 183L92 150" stroke="#c89a6a" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="182" width="9" height="5" rx="2" fill="#5a504b"/><rect x="68" y="182" width="9" height="5" rx="2" fill="#5a504b"/><path d="M8 184Q8 212 40 212Q72 212 72 184Z" fill="#6b5f5a"/><ellipse cx="40" cy="184" rx="32" ry="7.5" fill="#857873"/><ellipse cx="40" cy="184" rx="28" ry="5.5" fill="#d4472f"/><path d="M12 184A28 5.5 0 0 1 40 178.5Q33 181 40 184Q47 187 40 189.5A28 5.5 0 0 1 12 184Z" fill="#f1d9b5"/><circle cx="52" cy="183" r="1.6" fill="#f4c26b"/><circle cx="58" cy="185" r="1.3" fill="#8a2a1c"/><circle cx="24" cy="184" r="1.5" fill="#93b67f"/><circle cx="30" cy="182.5" r="1.2" fill="#e8a07a"/>`)
+     +dg([22,38,54].map((x,i)=>`<path class="steam" style="animation-delay:${i*.7}s" d="M${x} 172q-4-6 0-12q4-6 0-12" fill="none" stroke="#b5a59f" stroke-width="2.4" stroke-linecap="round"/>`).join(''),200);
+  return '';
+}
+function fx(t,n,h){
+  if(!THEMES[t]||RM)return '';const R=Math.random;let o='';
+  for(let i=0;i<n;i++){const b=`--x:${(R()*100).toFixed(1)}%;--d:${(t==='hotpot'||t==='date'?8:6)+R()*7}s;--dl:${(-R()*14).toFixed(1)}s;--sw:${((R()-.5)*90).toFixed(0)}px;${h?`--h:${h}px;`:''}`;
+    if(t==='christmas')o+=`<i class="sn" style="${b}--s:${(3+R()*5).toFixed(1)}px;--o:${(.55+R()*.45).toFixed(2)}"></i>`;
+    else if(t==='newyear'||t==='friends'){const cs=t==='newyear'?['#d6372b','#f4c26b','#e8705a']:['#8ea6c8','#e98f80','#f4c26b','#93b67f','#b498d6'];o+=`<i class="cf" style="${b}--s:${(8+R()*6).toFixed(0)}px;background:${cs[i%cs.length]}"></i>`}
+    else if(t==='date')o+=`<i class="up" style="${b}--s:${(10+R()*12).toFixed(0)}px;--o:${(.45+R()*.45).toFixed(2)}"><svg viewBox="-20 -24 40 36"><path d="${HEART}" fill="${['#e8707f','#ee9bb0','#f7b6c2'][i%3]}"/></svg></i>`;
+    else o+=`<i class="bb up" style="${b}--s:${(6+R()*12).toFixed(0)}px;--o:.75"></i>`}
+  return o}
+const todayEv=()=>{const e=st.events[dKey(Date.now())];return e&&THEMES[e.theme]?e:null};
+const canHost=()=>!!meM()&&(st.mode==='db'?st.isOwner:(!st.config.owner||st.config.owner===st.me));
+const crownSVG='<svg class="crown" viewBox="0 0 22 16" aria-label="主人"><path d="M2 14L1 4l5.5 4L11 1l4.5 7L21 4l-1 10z" fill="#f4c26b" stroke="#c7922f" stroke-width="1" stroke-linejoin="round"/></svg>';
+function applyTheme(){const t=todayEv()?.theme||'';if(st.appliedT===t)return;st.appliedT=t;
+  if(t){document.body.dataset.fest=t;document.body.style.setProperty('--tint',THEMES[t].tint);$('#fxg').innerHTML=fx(t,24)}else{delete document.body.dataset.fest;$('#fxg').innerHTML=''}}
+
+/* ---------- illustration ---------- */
+function ava(m,size=40){
+  const k=ANIMALS.some(a=>a[0]===m?.animal)?m.animal:'bear',c=colorOf(m),dk='#4a2f2a';
+  const wrap=x=>`<svg class="ava" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${c}" opacity=".3"/>${x}</svg>`;
+  if(k==='soot'){let d='';for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=i%2?12.6:15.2;d+=(i?'L':'M')+(20+r*Math.cos(a)).toFixed(1)+' '+(22+r*Math.sin(a)).toFixed(1)}
+    return wrap(`<path d="${d}Z" fill="#2b2522" stroke="#2b2522" stroke-width="1.4" stroke-linejoin="round"/><circle cx="15.2" cy="21" r="4.4" fill="#fff"/><circle cx="24.8" cy="21" r="4.4" fill="#fff"/><circle cx="15.9" cy="21.7" r="2.1" fill="#2b2522"/><circle cx="25.5" cy="21.7" r="2.1" fill="#2b2522"/><g transform="translate(32 33) scale(.45)"><path d="${STAR}" fill="${c}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></g>`)}
+  if(k==='flame')return wrap(`<g class="flm"><path d="M20 4C25 11 32 14 32 24C32 31.5 26.6 36 20 36C13.4 36 8 31.5 8 24C8 18 12 15.5 13.5 10.5C15.5 14 17 15.5 18.5 15.5C18 11.5 18.6 7.5 20 4Z" fill="#ee7440"/><path d="M20 15C23.5 19.5 27 21.5 27 26.5C27 30.5 24 33 20 33C16 33 13 30.5 13 26.5C13 22.5 16.5 20.5 20 15Z" fill="#f7c14d"/></g><ellipse cx="16.3" cy="24.5" rx="3.1" ry="3.8" fill="#fff"/><ellipse cx="23.7" cy="24.5" rx="3.1" ry="3.8" fill="#fff"/><circle cx="16.8" cy="25.3" r="1.6" fill="#3b2320"/><circle cx="24.2" cy="25.3" r="1.6" fill="#3b2320"/><path d="M16.6 30.2Q20 32.6 23.4 30.2" stroke="#3b2320" stroke-width="1.4" fill="none" stroke-linecap="round"/>`);
+  if(k==='hand')return wrap(`<g fill="#e3cfbf" stroke="#a88d7c" stroke-width=".9" stroke-linejoin="round"><rect x="15.5" y="29" width="9" height="8" rx="2"/><rect x="11.4" y="9" width="3.8" height="15" rx="1.9"/><rect x="15.6" y="6" width="3.8" height="17" rx="1.9"/><rect x="19.8" y="6.5" width="3.8" height="17" rx="1.9"/><rect x="24" y="9.5" width="3.6" height="14" rx="1.8"/><rect x="7.2" y="18" width="3.6" height="10" rx="1.8" transform="rotate(-38 9 23)"/><rect x="11" y="17" width="17" height="14.5" rx="5"/></g><path d="M13 24.6L27 22.6" stroke="#7a5f50" stroke-width="1" stroke-linecap="round"/><path d="M15 23.3v2.8M18.5 22.8v2.8M22 22.3v2.8M25.5 21.8v2.8M16.4 10.5h3.2M16.4 13h3.2" stroke="#7a5f50" stroke-width=".9" stroke-linecap="round"/><rect x="15.5" y="35" width="9" height="2" rx="1" fill="#b9877a"/>`);
+  let ears='',face=c,extra='',eyes=`<circle cx="15.5" cy="22.5" r="1.8" fill="${dk}"/><circle cx="24.5" cy="22.5" r="1.8" fill="${dk}"/>`,nose=`<ellipse cx="20" cy="26.6" rx="1.8" ry="1.2" fill="${dk}"/>`;
+  if(k==='bear')ears=`<circle cx="9.5" cy="12" r="5.5" fill="${c}"/><circle cx="30.5" cy="12" r="5.5" fill="${c}"/><circle cx="9.5" cy="12" r="2.5" fill="#00000022"/><circle cx="30.5" cy="12" r="2.5" fill="#00000022"/>`;
+  if(k==='cat')ears=`<path d="M6.5 19L8.5 4 18 10.5zM33.5 19L31.5 4 22 10.5z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
+  if(k==='rabbit')ears=`<ellipse cx="14" cy="9" rx="3.8" ry="9" fill="${c}"/><ellipse cx="26" cy="9" rx="3.8" ry="9" fill="${c}"/><ellipse cx="14" cy="9.5" rx="1.5" ry="5.6" fill="#ffffff70"/><ellipse cx="26" cy="9.5" rx="1.5" ry="5.6" fill="#ffffff70"/>`;
+  if(k==='fox'){ears=`<path d="M5.5 20L7.5 3 19 10zM34.5 20L32.5 3 21 10z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;extra=`<path d="M7.5 25Q20 41 32.5 25Q20 31 7.5 25z" fill="#fffaf4"/>`}
+  if(k==='panda'){face='#fffaf4';ears=`<circle cx="9.5" cy="12" r="5.2" fill="${dk}"/><circle cx="30.5" cy="12" r="5.2" fill="${dk}"/>`;extra=`<ellipse cx="15" cy="22" rx="3.4" ry="4.3" fill="${dk}" transform="rotate(25 15 22)"/><ellipse cx="25" cy="22" rx="3.4" ry="4.3" fill="${dk}" transform="rotate(-25 25 22)"/>`;eyes=`<circle cx="15.5" cy="22" r="1.2" fill="#fff"/><circle cx="24.5" cy="22" r="1.2" fill="#fff"/>`}
+  if(k==='chick'){ears=`<path d="M17 10q1-7 3-1q2-6 3 1" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;nose=`<path d="M17.4 25.6h5.2l-2.6 3.4z" fill="#e8873a"/>`}
+  const ring=k==='panda'?`<circle cx="20" cy="20" r="20" fill="${c}" opacity=".35"/>`:'';
+  return `<svg class="ava" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${ring}${ears}<circle cx="20" cy="23" r="14" fill="${face}"/>${extra}${eyes}${nose}<circle cx="11.8" cy="27.2" r="2.3" fill="#ff8b8b" opacity=".4"/><circle cx="28.2" cy="27.2" r="2.3" fill="#ff8b8b" opacity=".4"/></svg>`;
+}
+const STAR='M0-10Q1.2-1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2-10 0Q-1.2-1.2 0-10Z';
+const BODY='M64 186V104Q64 60 108 60H148Q192 60 192 104V186Q192 192 186 192H70Q64 192 64 186Z';
+function mailbox(k,t){
+  const sp=[[40,74,.9,'spb'],[54,100,.45,'spb'],[222,58,.6,'sun'],[216,164,.75,'spr'],[230,150,.42,'spr'],[100,226,.6,'sun'],[114,234,.35,'sun']];
+  const petals=[0,72,144,216,288].map(a=>{const r=a*Math.PI/180;return `<circle cx="${(206+7*Math.cos(r)).toFixed(1)}" cy="${(168+7*Math.sin(r)).toFixed(1)}" r="6" class="sunf"/>`}).join('');
+  return `<svg class="mbx" viewBox="0 0 260 240" aria-hidden="true"><defs><clipPath id="clip-${k}"><path d="${BODY}"/></clipPath></defs>
+  <ellipse cx="128" cy="208" rx="84" ry="8" class="gsh"/>
+  <g class="spk">${sp.map(([x,y,s,c],i)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="${STAR}" fill="var(--${c})" style="animation-delay:${(i*.47).toFixed(2)}s"/></g>`).join('')}</g>
+  ${t?decoBack(t):''}
+  <g class="mb">
+   <g>${[[96,50,-14,0],[118,42,5,1],[140,52,16,2]].map(([x,y,r,c],i)=>`<g transform="rotate(${r} ${x+23} ${y+16})"><g class="lt lt${i+1}"><rect x="${x}" y="${y}" width="46" height="32" rx="4" fill="${ENV[c]}"/><path d="M${x+3} ${y+4}L${x+23} ${y+18}L${x+43} ${y+4}" fill="none" stroke="#00000020" stroke-width="1.8" stroke-linecap="round"/></g></g>`).join('')}</g>
+   <rect x="86" y="176" width="14" height="28" rx="5" class="rd"/><rect x="156" y="176" width="14" height="28" rx="5" class="rd"/>
+   <g class="flag"><rect x="190" y="90" width="5" height="48" rx="2.5" class="rd"/><path d="M195 91h26l-7 8.5 7 8.5h-26z" class="sunf"/></g>
+   <path d="${BODY}" class="rf"/>
+   <g clip-path="url(#clip-${k})"><rect x="170" y="40" width="40" height="170" class="rd" opacity=".32"/><rect x="40" y="184" width="200" height="12" class="rd" opacity=".25"/></g>
+   <path d="M78 112Q78 78 110 75" class="hl"/>
+   <rect x="98" y="123" width="60" height="11" rx="5.5" class="slot"/>
+   <rect x="94" y="113" width="68" height="11" rx="5.5" class="flap"/>
+   <text x="128" y="168" class="lbl">POST</text>
+  </g>
+  <path d="M68 206C51 197 46 180 53 165C66 176 71 192 68 206Z" class="lf"/><path d="M72 208C77 189 90 179 107 178C103 196 90 206 72 208Z" class="lfd"/><path d="M61 208C55 200 42 198 35 202C43 210 53 212 61 208Z" class="lf"/>
+  <path d="M120 207v-7M126 207v-10M182 207v-8M176 207v-5" class="gr"/>
+  <path d="M203 208C203 196 204 186 206 176" class="stem"/><path d="M204 200C211 192 221 191 228 195C222 204 212 206 204 200Z" class="lf"/>${petals}<circle cx="206" cy="168" r="4.5" class="ochre"/>
+  ${t?decoFront(t):''}</svg>`;
+}
+const envSVG=c=>`<svg viewBox="0 0 58 40" width="58" height="40"><rect x="1" y="1" width="56" height="38" rx="5" fill="#f7d8d1"/><path d="M3 4l26 19 26-19" fill="none" stroke="#c98e85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="24" r="6" fill="${c}"/></svg>`;
+const I={check:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',plus:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',pen:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>'};
+
+/* ---------- storage: shared family database, or this device only ---------- */
+const S={db:null,listeners:[],
+  L:(()=>{try{return JSON.parse(localStorage.getItem('mb.local')||'{}')}catch(e){return{}}})(),
+  persist(){try{localStorage.setItem('mb.local',JSON.stringify(this.L))}catch(e){}},
+  rows(c,w){return Object.entries(this.L[c]||{}).map(([id,d])=>({...d,id})).filter(r=>!w||r[w[0]]===w[2])},
+  sub(c,o,cb,err){
+    if(this.db){let q=this.db.collection(c);if(o.where)q=q.where(...o.where);if(o.order)q=q.orderBy(...o.order);if(o.limit)q=q.limit(o.limit);
+      return q.onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.id})),s.metadata.fromCache),err)}
+    const l={c,w:o.where,cb};this.listeners.push(l);setTimeout(()=>cb(this.rows(c,o.where),false));return()=>{this.listeners=this.listeners.filter(x=>x!==l)}},
+  notify(c){this.persist();for(const l of this.listeners)if(l.c===c)l.cb(this.rows(c,l.w),false)},
+  async get(c,id){if(this.db){const s=await this.db.collection(c).doc(id).get();return s.exists?{...s.data()}:null}const d=(this.L[c]||{})[id];return d?JSON.parse(JSON.stringify(d)):null},
+  async set(c,id,d){if(this.db)return this.db.collection(c).doc(id).set(d);(this.L[c]??={})[id]=JSON.parse(JSON.stringify(d));this.notify(c)},
+  async del(c,id){if(this.db)return this.db.collection(c).doc(id).delete();if(this.L[c])delete this.L[c][id];this.notify(c)}};
+
+const st={members:[],presence:{},visits:{},mail:[],me:null,uid:null,assets:null,mode:'local',ready:{m:0,p:0},
+  events:{},config:{},isOwner:false,appliedT:null,invAsked:false,
+  view:null,cal:mKey(Date.now()),sel:dKey(Date.now()),mailTab:'mine',pendingTap:false,monthSubs:{},seen:null,obAsked:false};
+try{st.me=localStorage.getItem('mb.me')}catch(e){}
+const mem=id=>st.members.find(m=>m.id===id)||{id,name:'旧成员',animal:'bear',color:'#b08868'};
+const meM=()=>st.members.find(m=>m.id===st.me)||null;
+const strip=r=>{const o={...r};delete o.id;return o};
+const unread=x=>st.me&&x.type==='card'&&x.from!==st.me&&(x.to===st.me||x.to==='all')&&!(x.readBy||[]).includes(st.me);
+const photoSrc=x=>{if(typeof x.photo==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x.photo))return '/_blob/'+x.photo;
+  if(typeof x.photoData==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photoData))return x.photoData;return ''};
+
+let tt;function toast(msg,undo){const t=$('#toast');$('#tmsg').textContent=msg;t.querySelector('button')?.remove();
+  if(undo){const b=document.createElement('button');b.textContent='撤销';b.onclick=()=>{t.classList.remove('on');undo()};t.append(b)}
+  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?5000:2800)}
+async function write(fn){try{await fn();return true}catch(e){
+  toast(e?.code==='invalid_argument'?'还没有写入权限，请邮箱主人把你设为可编辑':e?.code==='quota_exceeded'?'邮箱满了，先撕掉一些旧便条吧':'没写进去，稍后再试');return false}}
+
+/* ---------- motion helpers ---------- */
+function slotPoint(svg){const r=svg.getBoundingClientRect();return{x:r.left+r.width*128/260,y:r.top+r.height*126/240}}
+function bump(svg){svg.classList.remove('recv');void svg.getBoundingClientRect();svg.classList.add('recv');setTimeout(()=>svg.classList.remove('recv'),900)}
+function burst(x,y){if(RM)return;const cs=['var(--sun)','var(--spr)','var(--spb)'];
+  for(let i=0;i<9;i++){const e=document.createElement('div');e.className='bst';e.innerHTML=`<svg viewBox="-10 -10 20 20" width="16" height="16"><path d="${STAR}" fill="${cs[i%3]}"/></svg>`;document.body.append(e);
+    const a=i/9*Math.PI*2-Math.PI/2,d=56+(i%3)*18;
+    e.animate([{transform:`translate(${x}px,${y}px) scale(.2)`,opacity:1},{transform:`translate(${x+Math.cos(a)*d}px,${y+Math.sin(a)*d}px) scale(1) rotate(90deg)`,opacity:1,offset:.6},{transform:`translate(${x+Math.cos(a)*d*1.15}px,${y+Math.sin(a)*d*1.15}px) scale(0) rotate(160deg)`,opacity:0}],{duration:760,easing:'cubic-bezier(.22,1,.36,1)'}).finished.then(()=>e.remove())}}
+async function flyIn(svg,color,from){
+  const to=slotPoint(svg);
+  if(RM){bump(svg);return}
+  const e=document.createElement('div');e.className='fly';e.innerHTML=envSVG(color);document.body.append(e);
+  const f=from||{x:innerWidth/2,y:innerHeight+60};const mx=(f.x+to.x)/2+(f.x>to.x?-40:40),my=Math.min(f.y,to.y)-90;
+  const an=e.animate([{transform:`translate(${f.x}px,${f.y}px) rotate(-24deg) scale(1.15)`},{transform:`translate(${mx}px,${my}px) rotate(-8deg) scale(1)`,offset:.55},{transform:`translate(${to.x}px,${to.y-26}px) rotate(0deg) scale(.82)`,offset:.82},{transform:`translate(${to.x}px,${to.y}px) scale(.5,.2)`,opacity:0}],{duration:1050,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
+  setTimeout(()=>{bump(svg);burst(to.x,to.y-6)},820);
+  await an.finished;e.remove();await wait(260);
+}
+async function flyOut(svg,color){
+  const f=slotPoint(svg);bump(svg);if(RM)return;
+  const e=document.createElement('div');e.className='fly';e.innerHTML=envSVG(color);document.body.append(e);
+  await wait(160);
+  const an=e.animate([{transform:`translate(${f.x}px,${f.y}px) scale(.5,.2)`,opacity:0},{transform:`translate(${f.x}px,${f.y-40}px) scale(.9)`,opacity:1,offset:.25},{transform:`translate(${f.x+60}px,${f.y-150}px) rotate(14deg)`,offset:.6},{transform:`translate(${innerWidth+80}px,${f.y-260}px) rotate(30deg) scale(.8)`,opacity:.9}],{duration:1100,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  await an.finished;e.remove();
+}
+function setMbx(svg,{home,letters}){if(!svg)return;svg.classList.toggle('home',!!home);for(let i=1;i<=3;i++)svg.classList.toggle('n'+i,letters>=i)}
+function segThumb(seg){const on=seg.querySelector('[aria-pressed=true]'),th=seg.querySelector('.th');if(!on||!th)return;th.style.width=on.offsetWidth+'px';th.style.transform=`translateX(${on.offsetLeft-4}px)`}
+function bindHold(btn,fn){let t;const go=()=>{btn.classList.remove('holding');fn()};
+  btn.addEventListener('pointerdown',e=>{if(e.button>0)return;btn.classList.add('holding');t=setTimeout(go,760)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])btn.addEventListener(ev,()=>{clearTimeout(t);btn.classList.remove('holding')});
+  btn.addEventListener('click',e=>{if(e.detail===0)fn()});btn.addEventListener('contextmenu',e=>e.preventDefault())}
+
+/* ---------- views ---------- */
+const ORDER=['home','calendar','mail'];
+function go(v){location.hash=v}
+function enter(v){
+  const prev=st.view;st.view=v;const main=$('#view');
+  main.className='view '+(prev==null||prev===v?'in-0':ORDER.indexOf(v)>ORDER.indexOf(prev)?'in-r':'in-l');
+  main.innerHTML=({home:skHome,calendar:skCal,mail:skMail}[v])();
+  for(const a of $$('.nav a'))a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  if(v==='calendar')bindSwipe();
+  update(true);scrollTo(0,0);
+}
+function skHome(){return `<header class="top"><div><p class="cap" id="hdate"></p><h1 class="disp" id="hgreet"></h1></div><button class="mebtn" data-act="family" id="mebtn" aria-label="家人与设置"></button></header>
+  <button class="stage" data-act="tap" aria-label="轻触邮箱打卡">${mailbox('home')}</button>
+  <p class="hint" id="hhint">轻触邮箱，或用手机贴一贴</p>
+  <div id="fest"></div>
+  <section class="card pres" id="pres"></section>
+  <div class="sh"><h2>冰箱便条</h2><button class="ibtn" data-act="compose" data-t="tip" aria-label="写便条">${I.plus}</button></div>
+  <div class="notes" id="notes"></div>`}
+function skCal(){return `<header class="top"><div><p class="cap n" id="cy"></p><h1 class="disp" id="cm"></h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="mon" data-s="-1" aria-label="上个月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ibtn" data-act="mon" data-s="1" aria-label="下个月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></header>
+  <div class="card cal" id="cal"><div class="wk">${[...WK].map(w=>`<span>${w}</span>`).join('')}</div><div class="grid" id="grid"></div></div>
+  <div class="sum" id="sum"></div><section class="card dd" id="dd"></section>`}
+function skMail(){return `<header class="top"><div><p class="cap">信箱</p><h1 class="disp">明信片</h1></div><button class="ibtn" data-act="compose" data-t="card" aria-label="写明信片">${I.pen}</button></header>
+  <div class="seg" id="mseg" style="margin-top:14px"><i class="th"></i><button data-act="mtab" data-t="mine" aria-pressed="${st.mailTab==='mine'}">给我的</button><button data-act="mtab" data-t="all" aria-pressed="${st.mailTab==='all'}">全部</button></div>
+  <div class="feed" id="feed"></div>`}
+
+function update(first){
+  applyTheme();
+  $('#mdot').classList.toggle('on',st.mail.some(unread));
+  if(st.view==='home')upHome(first);else if(st.view==='calendar')upCal();else if(st.view==='mail')upMail();
+  if($('#sheet').classList.contains('on')&&sheetKind==='family')drawFamily();
+}
+function upHome(first){
+  const me=meM();$('#hdate').textContent=dayLabel(Date.now());
+  $('#hgreet').textContent='你肥来啦！'+(me?me.name:'');
+  $('#mebtn').innerHTML=me?ava(me,40):'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>';
+  const home=st.members.filter(m=>st.presence[m.id]?.home),ev=todayEv(),stg=$('.stage');
+  if(stg.dataset.t!==(ev?.theme||'')){stg.dataset.t=ev?.theme||'';stg.innerHTML=mailbox('home',ev?.theme)}
+  $('#fest').innerHTML=ev?`<button class="fest" data-act="invite" style="--tint:${THEMES[ev.theme].tint}"><span class="ic">${tIcon(ev.theme,30)}</span><span class="tx"><b>今天是${esc(THEMES[ev.theme].name)}</b><p>${esc(ev.text||THEMES[ev.theme].text)}</p></span>${canHost()?`<span class="chip" data-act="host" data-d="${dKey(Date.now())}" style="height:36px;padding:0 12px">修改</span>`:''}</button>`
+    :canHost()?`<button class="fest add" data-act="host" data-d="${dKey(Date.now())}"><span class="ic">${tIcon('friends',28)}</span><span class="tx"><b style="color:var(--ink)">今天要办点什么吗？</b><p style="font:14px var(--f-ui)">布置一个节日或聚会主题，给家人发邀请函</p></span></button>`:'';
+  setMbx($('.stage .mbx'),{home:home.length>0,letters:st.mail.filter(unread).length});
+  $('#hhint').textContent=me&&st.presence[me.id]?.home?'你在家。轻触邮箱写信，或签退出门':'轻触邮箱，或用手机贴一贴';
+  const names=home.map(m=>m.name);
+  $('#pres').innerHTML=!st.members.length?`<p class="disp t">还没有家人</p><p class="sub" style="font-size:14px;margin-top:4px">轻触上面的邮箱，开始建立第一个档案</p>`:
+    `<p class="disp t">${!home.length?'家里还没人':home.length===st.members.length?'全家都在家':esc(names.join('、'))+' 在家'}</p><div class="row">${st.members.map(m=>{const p=st.presence[m.id],h=p?.home;
+      return `<div class="pp ${h?'in':'out'}"><span class="av">${m.id===st.config.owner?crownSVG:''}${ava(m,46)}</span><b>${esc(m.name)}</b><span class="n" style="font-size:12px">${h?hm(p.inAt):p?.outAt?'出门 '+hm(p.outAt):'—'}</span></div>`}).join('')}</div>`;
+  const tips=st.mail.filter(x=>x.type==='tip');
+  if(!st.seen){st.seen=new Set(tips.map(t=>t.id))}
+  $('#notes').innerHTML=tips.map((x,i)=>{const nw=!first&&!st.seen.has(x.id);st.seen.add(x.id);
+    return `<article class="note${nw?' pop':''}" style="--r:${[-1.6,1.2,-.6,1.8][i%4]}deg" data-id="${esc(x.id)}"><p style="margin:0">${esc(x.text)}</p><footer>${ava(mem(x.from),18)}${esc(mem(x.from).name)}${x.to!=='all'?' → '+esc(mem(x.to).name):''} · <span class="n">${hm(x.at)}</span></footer><button class="dn" data-act="rmtip" data-id="${esc(x.id)}" aria-label="完成，撕掉这张便条">${I.check}</button></article>`}).join('')
+    +`<button class="note add" data-act="compose" data-t="tip">${I.plus}<span>${tips.length?'再贴一张':'贴第一张便条'}</span></button>`;
+}
+function monthData(){
+  const days={};const add=(k,o)=>(days[k]??=[]).push(o);
+  for(const mm of Object.keys(st.visits))for(const d of st.visits[mm]||[])for(const e of d.entries||[]){
+    if(typeof e.in==='number')add(dKey(e.in),{t:e.in,k:'in',m:d.member,miss:e.miss});
+    if(typeof e.out==='number')add(dKey(e.out),{t:e.out,k:'out',m:d.member,stay:e.out-e.in})}
+  return days}
+function upCal(slide){
+  const [y,mo]=st.cal.split('-').map(Number);$('#cy').textContent=y;$('#cm').textContent=mo+'月';
+  const first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),days=monthData(),today=dKey(Date.now());
+  const count={};let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let d=1;d<=n;d++){const k=st.cal+'-'+pad(d);const ins=[...new Set((days[k]||[]).filter(e=>e.k==='in').map(e=>e.m))];
+    for(const id of ins)count[id]=(count[id]||0)+1;
+    cells+=`<button class="dc${k===today?' td':''}${k===st.sel?' sel':''}${k>today?' fut':''}" data-act="pick" data-d="${k}" aria-label="${mo}月${d}日，${ins.length}人回家" aria-pressed="${k===st.sel}">${st.events[k]&&THEMES[st.events[k].theme]?`<span class="fi">${tIcon(st.events[k].theme,15)}</span>`:''}<span class="num">${d}</span><span class="dots">${ins.slice(0,4).map(id=>`<i style="background:${colorOf(mem(id))}"></i>`).join('')}</span></button>`}
+  const g=$('#grid');g.innerHTML=cells;if(slide){g.className='grid '+slide}
+  $('#sum').innerHTML=st.members.map(m=>`<div>${ava(m,28)}${esc(m.name)}<span class="n">${count[m.id]||0}</span>天</div>`).join('');
+  drawDay(days);
+}
+function drawDay(days){
+  const k=st.sel,evs=((days||monthData())[k]||[]).sort((a,b)=>a.t-b.t),cards=st.mail.filter(x=>dKey(x.at)===k);
+  const isT=k===dKey(Date.now()),fe=st.events[k]&&THEMES[st.events[k].theme]?st.events[k]:null;
+  $('#dd').innerHTML=`<h3>${isT?'今天':esc(dayLabel(new Date(k+'T12:00')))}</h3><p class="cap">${evs.length?`${new Set(evs.map(e=>e.m)).size} 位家人的进出`:'这一天很安静'}</p>
+  ${fe?`<div class="fcard" style="--tint:${THEMES[fe.theme].tint}">${tIcon(fe.theme,34)}<div style="flex:1"><b>${esc(THEMES[fe.theme].name)}</b><p>${esc(fe.text||THEMES[fe.theme].text)}</p></div>${canHost()?`<button class="chip" data-act="host" data-d="${k}" style="height:36px;padding:0 12px">修改</button>`:''}</div>`:canHost()&&k>=dKey(Date.now())?`<button class="chip" data-act="host" data-d="${k}" style="margin-top:10px">${tIcon('friends',20)}为这天布置主题</button>`:''}
+  ${evs.length?`<ul class="tl">${evs.map((e,i)=>`<li style="animation-delay:${i*40}ms"><span class="tm">${hm(e.t)}</span>${ava(mem(e.m),32)}<span class="what">${esc(mem(e.m).name)} ${e.k==='in'?'回家':'出门'}<small>${e.k==='in'?(e.miss?'这次忘了签退':'贴了一下邮箱'):'在家 '+dur(e.stay)}</small></span></li>`).join('')}</ul>`:''}
+  ${cards.length?`<p class="cap" style="margin-top:16px">这天的信</p><div style="display:grid;gap:8px;margin-top:8px">${cards.map(x=>`<button class="chip" style="justify-content:flex-start;height:auto;min-height:44px;padding:8px 14px 8px 6px;border-radius:16px;text-align:left" ${x.type==='card'?`data-act="card" data-id="${esc(x.id)}"`:''}>${ava(mem(x.from),28)}<span style="overflow-wrap:anywhere">${esc(x.text)||'一张照片'}</span></button>`).join('')}</div>`:''}`;
+}
+function upMail(){
+  const seg=$('#mseg');for(const b of $$('button',seg))b.setAttribute('aria-pressed',b.dataset.t===st.mailTab);requestAnimationFrame(()=>segThumb(seg));
+  const cards=st.mail.filter(x=>x.type==='card'&&(st.mailTab==='all'||!st.me||x.to===st.me||x.to==='all'));
+  const un=cards.filter(unread),rd=cards.filter(x=>!unread(x));
+  $('#feed').innerHTML=(un.length?`<p class="cap">${un.length} 封未拆的信，轻触拆开</p><div class="envs">${un.map((x,i)=>`<button class="env" style="--c:${ENV[i%3]};animation-delay:${i*60}ms" data-act="openenv" data-id="${esc(x.id)}" aria-label="拆开 ${esc(mem(x.from).name)} 的信"><span class="in"></span><span class="fl"></span><span class="seal">${ava(mem(x.from),34)}</span><span class="who">${esc(mem(x.from).name)}</span></button>`).join('')}</div>`:'')
+   +(rd.length?rd.map((x,i)=>{const src=photoSrc(x);return `<button class="pc" style="animation-delay:${Math.min(i,6)*50}ms" data-act="card" data-id="${esc(x.id)}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:''}<div class="bd"><div class="msg">${esc(x.text)||'（一张照片）'}</div><div class="meta">${ava(mem(x.from),22)}${esc(mem(x.from).name)} → ${x.to==='all'?'全家':esc(mem(x.to).name)} · <span class="n">${dKey(x.at).slice(5).replace('-','/')}</span></div></div></button>`}).join(''):'')
+   +(!cards.length?`<div style="text-align:center;padding:30px 0"><div style="width:160px;margin:0 auto">${mailbox('empty')}</div><p class="sub" style="margin:10px 0 18px">信箱还空着。拍张照片，写给家人第一封吧</p><button class="btn pri" data-act="compose" data-t="card">写明信片</button></div>`:'');
+}
+
+/* ---------- sheet ---------- */
+let sheetKind=null;
+function openSheet(kind,html,mount){sheetKind=kind;$('#sb').innerHTML=html;mount&&mount($('#sb'));$('#scrim').classList.add('on');$('#sheet').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){sheetKind=null;$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');$('#sheet').style.transform=''}
+$('#scrim').addEventListener('click',closeSheet);
+{const h=$('#handle'),sh=$('#sheet');let y0=null,dy=0;
+  h.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;sh.style.transition='none';h.setPointerCapture(e.pointerId)});
+  h.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
+  const end=()=>{if(y0==null)return;y0=null;sh.style.transition='';sh.style.transform='';if(dy>90)closeSheet();else if(dy<4)closeSheet()};
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
+function drawFamily(){
+  const sb=$('#sb'),open=sb.querySelector('details')?.open;
+  sb.innerHTML=`<h2>家人</h2>${st.members.map(m=>{const p=st.presence[m.id];return `<button class="mrow" data-act="editm" data-id="${esc(m.id)}">${ava(m,48)}<span class="i"><b>${esc(m.name)}</b>${m.id===st.config.owner?'<span class="host-tag">主人</span>':''}${m.id===st.me?'<span class="me-tag">我</span>':''}<small>${p?.home?'在家 · '+hm(p.inAt)+' 回来':p?.outAt?'出门了 · '+hm(p.outAt):'还没打过卡'}</small></span><svg class="ico" style="color:var(--ink2)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')}
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="btn sec" style="flex:1" data-act="addm">${I.plus}添加家人</button><button class="btn ghost" data-act="switchme">切换身份</button></div>
+  ${canHost()?`<button class="fest add" data-act="host" data-d="${dKey(Date.now())}" style="margin-top:18px"><span class="ic">${tIcon('christmas',28)}</span><span class="tx"><b style="color:var(--ink)">主人工具 · 布置主题</b><p style="font:14px var(--f-ui)">节日或聚会，家人贴邮箱时会收到邀请函</p></span></button>`:''}
+  <details class="nfc"${open?' open':''}><summary>把邮箱变成打卡器</summary><ol>
+  <li>NFC Tools →「写」→「添加记录」→「网址/URL」，填入<br><code>${esc(TAG_URL)}</code> <button class="chip" data-act="copy" style="height:36px;margin-top:6px">复制网址</button></li>
+  <li>点「写入」，把手机贴近邮箱；写好后可在「其他」里锁定标签。</li>
+  <li>iPhone 亮屏碰一下邮箱，点弹出的通知即可打卡。</li>
+  <li>想贴一下就直接打开：快捷指令 → 自动化 → NFC → 选这个邮箱 →「打开 URL」，关闭"运行前询问"。</li></ol></details>
+  <p class="foot">${st.mode==='local'?'本机模式：数据只存在这台设备上。登录 Claude 打开，全家才能共用。':'全家共用一个邮箱，改动会实时同步。'}</p>`;
+}
+function editMember(m){
+  const cur={name:m?.name||'',animal:m?.animal||PICK[Math.floor(Math.random()*3)],color:m?colorOf(m):COLORS[st.members.length%COLORS.length]};let arm=false;
+  openSheet('edit',`<h2>${m?'编辑档案':'添加家人'}</h2><div style="display:flex;justify-content:center"><div class="obprev" id="eprev" style="width:96px;height:96px"></div></div>
+  <label class="fld" for="en">名字</label><input class="tin" id="en" maxlength="12" value="${esc(cur.name)}" placeholder="比如 奶奶、小满" autocomplete="off">
+  <span class="fld">小动物</span><div class="picks" id="ea"></div><span class="fld">颜色</span><div class="cols" id="ec"></div>
+  <div style="display:flex;gap:10px;margin-top:22px"><button class="btn pri" style="flex:1" id="es">保存</button>${m?'<button class="btn ghost" id="ed">删除</button>':''}</div>`,el=>{
+    const draw=b=>{const pv=$('#eprev',el);pv.innerHTML=ava(cur,96);if(b){pv.classList.remove('bump');void pv.offsetWidth;pv.classList.add('bump')}
+      $('#ea',el).innerHTML=pickList(cur.animal).map(([k,l])=>`<button class="pk" data-k="${k}" aria-pressed="${cur.animal===k}" aria-label="${l}">${ava({animal:k,color:cur.color},48)}</button>`).join('');
+      $('#ec',el).innerHTML=COLORS.map(c=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-pressed="${cur.color===c}" aria-label="颜色"></button>`).join('')};
+    draw();
+    $('#ea',el).onclick=e=>{const b=e.target.closest('[data-k]');if(b){cur.animal=b.dataset.k;draw(1)}};
+    $('#ec',el).onclick=e=>{const b=e.target.closest('[data-c]');if(b){cur.color=b.dataset.c;draw(1)}};
+    $('#es',el).onclick=async()=>{const name=$('#en',el).value.trim();if(!name){$('#en',el).focus();return}
+      const id=m?.id||nid();if(await write(()=>S.set('members',id,{name,animal:cur.animal,color:cur.color,at:m?.at||Date.now()}))){toast(m?'已保存':name+' 搬进来啦');openFamily()}};
+    if(m)$('#ed',el).onclick=async e=>{if(!arm){arm=true;e.currentTarget.textContent='再点一次删除';e.currentTarget.style.color='var(--red)';return}
+      if(await write(async()=>{await S.del('members',m.id);await S.del('presence',m.id)})){if(st.me===m.id)setMe(null);toast('已删除，日历记录保留');openFamily()}};
+  });
+}
+function openFamily(){openSheet('family','',()=>drawFamily())}
+async function claimHost(){if(st.me&&st.config.owner!==st.me&&(st.mode==='db'?st.isOwner:!st.config.owner))try{await S.set('config','home',{...st.config,owner:st.me})}catch(e){}}
+async function setMe(id){st.me=id;try{id?localStorage.setItem('mb.me',id):localStorage.removeItem('mb.me')}catch(e){}claimHost();
+  if(st.uid&&S.db)try{await S.db.collection('data/users/'+st.uid).doc('prefs').set({me:id||null})}catch(e){}update()}
+
+/* ---------- onboarding ---------- */
+const ob={step:'',name:'',animal:'bear',color:COLORS[0],after:null,hist:[]};
+function openOb(step,after){Object.assign(ob,{step,name:'',animal:PICK[Math.floor(Math.random()*3)],color:COLORS[st.members.length%COLORS.length],after:after||null,hist:[]});$('#ob').classList.add('on');drawOb('0')}
+function closeOb(){$('#ob').classList.remove('on');setTimeout(maybeInvite,500)}
+function obGo(step){ob.hist.push(ob.step);ob.step=step;drawOb('f')}
+function drawOb(dir){
+  const b=$('#obb'),s=ob.step,steps=['name','animal','done'],i=steps.indexOf(s);
+  $$('#obdots i').forEach((d,j)=>d.classList.toggle('on',j===i));$('#obdots').style.visibility=i<0?'hidden':'visible';
+  $('#obback').style.visibility=ob.hist.length&&s!=='done'?'visible':'hidden';
+  const me={animal:ob.animal,color:ob.color};
+  b.innerHTML=s==='welcome'?`<div class="obhero">${mailbox('ob')}</div><h1 class="disp">小邮箱</h1><p class="sub">进门时用手机贴一贴，<br>家会记住每一次回来。</p><div class="btns"><button class="btn pri wide" data-ob="name">开始</button></div>`
+   :s==='pick'?`<h1 class="disp">你是谁？</h1><p class="sub">选好后，这台手机贴邮箱就记在你名下</p><div class="obgrid">${st.members.map(m=>`<button data-me="${esc(m.id)}">${ava(m,56)}<span>${esc(m.name)}</span></button>`).join('')}</div><div class="btns"><button class="btn ghost wide" data-ob="name">我是新来的</button></div>`
+   :s==='name'?`<h1 class="disp">怎么称呼你？</h1><p class="sub">家人会在邮箱里看到这个名字</p><input class="big-in" id="obn" maxlength="12" placeholder="比如 妈妈、小满" autocomplete="off" value="${esc(ob.name)}" enterkeyhint="next"><div class="btns"><button class="btn pri wide" data-ob="animal" id="obnx"${ob.name.trim()?'':' disabled'}>下一步</button></div>`
+   :s==='animal'?`<div class="obprev" id="obpv">${ava(me,132)}</div><h1 class="disp">选一枚邮票头像</h1><div class="picks c" id="oba">${pickList(ob.animal).map(([k,l])=>`<button class="pk" data-k="${k}" aria-pressed="${ob.animal===k}" aria-label="${l}">${ava({animal:k,color:ob.color},48)}</button>`).join('')}</div><div class="cols" id="obc">${COLORS.map(c=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-pressed="${ob.color===c}" aria-label="颜色"></button>`).join('')}</div><div class="btns"><button class="btn pri wide" data-ob="save">就是它</button></div>`
+   :`<div class="obprev bump">${ava(me,132)}</div><h1 class="disp">你好，${esc(ob.name)}</h1><p class="sub">以后进门，把手机贴近小邮箱<br>就会自动打卡。</p><div class="btns"><button class="btn pri wide" data-ob="tapnow">${ob.after==='tap'?'打卡进门':'现在打第一次卡'}</button>${ob.after==='tap'?'':'<button class="btn ghost wide" data-ob="close">先逛逛</button>'}</div>`;
+  b.className='obb in-'+dir;
+  const inp=$('#obn',b);if(inp){setTimeout(()=>inp.focus(),RM?0:350);inp.oninput=()=>{ob.name=inp.value;$('#obnx',b).disabled=!inp.value.trim()};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())obGo('animal')}}
+}
+$('#obback').onclick=()=>{if(!ob.hist.length)return;ob.step=ob.hist.pop();drawOb('b')};
+$('#ob').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ob],[data-me],[data-k],[data-c]');if(!b)return;
+  if(b.dataset.me){setMe(b.dataset.me);closeOb();toast('你好，'+mem(b.dataset.me).name);if(ob.after==='tap')setTimeout(startTap,350);return}
+  if(b.dataset.k||b.dataset.c){if(b.dataset.k)ob.animal=b.dataset.k;else ob.color=b.dataset.c;
+    for(const x of $$('#oba .pk'))x.setAttribute('aria-pressed',x.dataset.k===ob.animal),x.innerHTML=ava({animal:x.dataset.k,color:ob.color},48);
+    for(const x of $$('#obc .cl'))x.setAttribute('aria-pressed',x.dataset.c===ob.color);
+    const pv=$('#obpv');pv.innerHTML=ava(ob,132);pv.classList.remove('bump');void pv.offsetWidth;pv.classList.add('bump');return}
+  const a=b.dataset.ob;
+  if(a==='name'||a==='animal'){if(a==='animal'&&!ob.name.trim())return;obGo(a)}
+  else if(a==='save'){const id=nid();if(await write(()=>S.set('members',id,{name:ob.name.trim(),animal:ob.animal,color:ob.color,at:Date.now()}))){await setMe(id);obGo('done')}}
+  else if(a==='tapnow'){closeOb();setTimeout(startTap,300)}
+  else if(a==='close')closeOb();
+});
+
+/* ---------- the tap ritual ---------- */
+let ritTimer;
+function ritOpen(state){clearTimeout(ritTimer);const r=$('#rit'),ev=todayEv();$('#rstage').innerHTML=mailbox('rit',ev?.theme);
+  r.style.background=ev?`radial-gradient(120% 70% at 50% 30%,color-mix(in srgb,${THEMES[ev.theme].tint} 70%,transparent),transparent 75%),var(--bg)`:'';$('#ritfx').innerHTML=ev?fx(ev.theme,16):'';setMbx($('#rstage .mbx'),state);
+  $('#rtx').classList.remove('show');$('#ract').innerHTML='';$('#rlink').innerHTML='';r.classList.add('on');return $('#rstage .mbx')}
+function ritClose(){clearTimeout(ritTimer);$('#rit').classList.remove('on')}
+function ritText(cap,title,sub){$('#rcap').textContent=cap;$('#rtitle').textContent=title;$('#rsub').textContent=sub;$('#rtx').classList.add('show')}
+function ritActs(html){$('#ract').innerHTML=html}
+$('#rit').addEventListener('click',e=>{if(e.target.id==='rit')ritClose()});
+const unreadN=()=>st.mail.filter(unread).length;
+function startTap(){
+  if(!st.members.length)return openOb('welcome','tap');
+  const me=meM();if(!me)return openOb('pick','tap');
+  const p=st.presence[me.id],ev=todayEv();
+  if(ev&&!canHost()&&!invSeen(ev)){let at=null;if(!p?.home){at=Date.now();checkInWrite(me,at)}return showInvite(ev,{at})}
+  if(p?.home)ritInside(me,p);else ritArrive(me);
+}
+async function checkInWrite(me,now){
+  const month=mKey(now),vid=month+'_'+me.id;
+  return write(async()=>{const d=await S.get('visits',vid)||{month,member:me.id,entries:[]};
+    d.entries=[...(d.entries||[]),{in:now,out:null}];await S.set('visits',vid,d);
+    await S.set('presence',me.id,{home:true,inAt:now,month,idx:d.entries.length-1})});
+}
+async function ritArrive(me){
+  const now=Date.now(),anyHome=st.members.some(m=>st.presence[m.id]?.home);
+  const svg=ritOpen({home:anyHome,letters:unreadN()});
+  const wp=checkInWrite(me,now);
+  await wait(RM?0:420);
+  await flyIn(svg,colorOf(me));
+  const ok=await wp;
+  if(!ok){ritText('','没能记下','稍后再贴一次邮箱试试');ritActs('<button class="btn pri" data-act="rclose">好</button>');return}
+  setMbx(svg,{home:true,letters:unreadN()});
+  const un=unreadN();
+  const te=todayEv();
+  ritText(dayLabel(now)+' · '+hm(now)+(te?' · '+THEMES[te.theme].name:''),'欢迎回家',me.name+'，到家时刻已经记在日历上'+(un?`，有 ${un} 封信在等你`:''));
+  await wait(RM?0:280);
+  ritActs(`${un?`<button class="chip" data-act="gomail">拆信（${un}）</button>`:''}<button class="chip" data-act="compose" data-t="card">写明信片</button><button class="chip" data-act="compose" data-t="tip">贴便条</button><button class="btn pri" data-act="rclose">好</button>`);
+}
+function ritInside(me,p){
+  const now=Date.now(),long=now-p.inAt>16*HOUR,un=unreadN();
+  ritOpen({home:true,letters:un});
+  setTimeout(()=>{
+    ritText(`${hm(p.inAt)} 回的家 · 已在家 ${dur(now-p.inAt)}`,'要出门了吗？','按住下面的按钮签退，或者顺手留句话');
+    ritActs(`<button class="chip" data-act="compose" data-t="card">写明信片</button><button class="chip" data-act="compose" data-t="tip">贴便条</button>${un?`<button class="chip" data-act="gomail">拆信（${un}）</button>`:''}<button class="btn pri hold" id="holdout"><span>按住 出门</span></button>`);
+    bindHold($('#holdout'),()=>ritLeave(me));
+    if(long)$('#rlink').innerHTML=`上次进门是 ${esc(dayLabel(p.inAt))}，忘了签退？<button id="rearr">重新签到</button>`,$('#rearr').onclick=async()=>{
+      const ok=await write(async()=>{const vid=p.month+'_'+me.id;const d=await S.get('visits',vid);if(d?.entries?.[p.idx]){d.entries[p.idx].miss=true;await S.set('visits',vid,d)}await S.set('presence',me.id,{home:false,inAt:p.inAt,outAt:null})});
+      if(ok){st.presence[me.id]={home:false};ritArrive(me)}};
+  },RM?0:220);
+}
+async function ritLeave(me){
+  const p=st.presence[me.id],now=Date.now(),svg=$('#rstage .mbx');
+  $('#ract').innerHTML='';$('#rlink').innerHTML='';$('#rtx').classList.remove('show');
+  const wp=write(async()=>{if(p?.month!=null){const vid=p.month+'_'+me.id;const d=await S.get('visits',vid);if(d?.entries?.[p.idx]){d.entries[p.idx].out=now;await S.set('visits',vid,d)}}
+    await S.set('presence',me.id,{home:false,inAt:p?.inAt||null,outAt:now})});
+  await flyOut(svg,colorOf(me));
+  if(!await wp){ritText('','没能签退','稍后再试一次');ritActs('<button class="btn pri" data-act="rclose">好</button>');return}
+  setMbx(svg,{home:st.members.some(m=>m.id!==me.id&&st.presence[m.id]?.home),letters:unreadN()});
+  ritText(hm(now)+' 出门','一路平安',p?.inAt?`这次在家 ${dur(now-p.inAt)}，回来记得贴一贴`:'回来记得贴一贴');
+  ritActs('<button class="btn pri" data-act="rclose">好</button>');
+  ritTimer=setTimeout(ritClose,4200);
+}
+
+/* ---------- host: themes and invitations ---------- */
+const invKey=ev=>ev.id+'|'+(st.me||'');
+function invSeen(ev){try{return JSON.parse(localStorage.getItem('mb.inv')||'{}')[invKey(ev)]===ev.at}catch(e){return false}}
+function markInv(ev){try{const o=JSON.parse(localStorage.getItem('mb.inv')||'{}');o[invKey(ev)]=ev.at;localStorage.setItem('mb.inv',JSON.stringify(o))}catch(e){}}
+let invSeq=0;
+async function showInvite(ev,opt={}){const tok=++invSeq;
+  const T=THEMES[ev.theme],host=mem(ev.by),L=$('#inv'),w=$('#invw');if(!opt.preview)st.invAsked=true;
+  L.style.setProperty('--tint',T.tint);$('#invfx').innerHTML=fx(ev.theme,18);
+  w.innerHTML=`<p class="cap" id="icap">${opt.preview?'预览 · ':''}${esc(host.name)} 寄来一封邀请</p><button class="env ienv" id="ienv" style="--c:var(--blush)" aria-label="拆开邀请函"><span class="in"></span><span class="fl"></span><span class="seal">${tIcon(ev.theme,30)}</span></button><p class="cap" id="ihint" style="opacity:0;transition:opacity .4s">轻触拆开</p>`;
+  L.classList.add('on');L.scrollTop=0;
+  const e=$('#ienv');let opened=false;
+  if(!RM)await e.animate([{transform:'translate(70vw,-80vh) rotate(38deg) scale(.5)',opacity:0},{transform:'translate(-10px,20px) rotate(-8deg) scale(1.04)',opacity:1,offset:.7},{transform:'none'}],{duration:1100,easing:'cubic-bezier(.22,1,.36,1)'}).finished;
+  $('#ihint').style.opacity=1;
+  const open=async()=>{if(opened||tok!==invSeq||!L.classList.contains('on'))return;opened=true;e.classList.add('open');$('#ihint').style.opacity=0;await wait(RM?0:620);
+    if(!RM)await e.animate([{transform:'none',opacity:1},{transform:'translateY(60px) scale(.9)',opacity:0}],{duration:280,easing:'cubic-bezier(.55,0,1,.45)',fill:'forwards'}).finished;
+    w.innerHTML=`<article class="letter" id="iletter"><p class="cap">邀请函 · ${esc(dayLabel(new Date(ev.id+'T12:00')))}</p><h2 class="disp">${esc(T.name)}</h2><p class="hand">${esc(ev.text||T.text)}</p><p class="sign">—— ${ava(host,22)}${esc(host.name)}</p><div class="art">${mailbox('inv',ev.theme)}</div>${opt.at?`<span class="stampline">${hm(opt.at)} 已到家</span>`:''}</article><button class="btn pri" data-act="invok" style="min-width:200px">${opt.preview?'关闭预览':'收下邀请'}</button>`;
+    if(!RM)$('#iletter').animate([{transform:'translateY(80px) scale(.85)',opacity:0},{transform:'none',opacity:1}],{duration:700,easing:'cubic-bezier(.34,1.56,.64,1)'});
+    if(!opt.preview)markInv(ev)};
+  e.onclick=open;setTimeout(open,2600);
+}
+async function closeInvite(){const l=$('#iletter');if(l&&!RM)await l.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.9)',opacity:0}],{duration:320,easing:'cubic-bezier(.55,0,1,.45)',fill:'forwards'}).finished;
+  invSeq++;$('#inv').classList.remove('on');$('#invfx').innerHTML='';if(st.view!=='home')go('home');else{const s=$('.stage');if(s){s.dataset.t='';update()}}}
+function maybeInvite(){if(st.invAsked||st.pendingTap||!st.ready.m||!st.ready.e||$('#ob').classList.contains('on'))return;
+  const ev=todayEv();if(!ev||!meM()||canHost())return;st.invAsked=true;if(!invSeen(ev))showInvite(ev,{})}
+function openHost(date){
+  const today=dKey(Date.now()),add=n=>{const d=new Date();d.setDate(d.getDate()+n);return dKey(d)};
+  const cur={date:date||today,theme:'christmas',text:'',edited:false};
+  const load=()=>{const e=st.events[cur.date];cur.theme=e&&THEMES[e.theme]?e.theme:cur.theme;cur.text=e?.text||'';cur.edited=!!e};load();
+  openSheet('host',`<h2>布置主题</h2><p class="cap">家人贴邮箱时，会先收到你的邀请函，再看到布置好的小邮箱。</p>
+  <span class="fld">哪一天</span><div class="dchips" id="hd"></div>
+  <div class="hprev" id="hp"><div class="fx in" id="hpfx"></div><div class="w" id="hpm"></div></div>
+  ${['节日','聚会'].map(g=>`<span class="fld">${g}</span><div class="tgrid">${Object.entries(THEMES).filter(([,v])=>v.g===g).map(([k,v])=>`<button class="tc" data-th="${k}">${tIcon(k,34)}${v.name}</button>`).join('')}</div>`).join('')}
+  <label class="fld" for="ht">邀请的话</label><textarea class="tin ta" id="ht" maxlength="80"></textarea>
+  <div style="display:flex;gap:10px;margin-top:18px"><button class="btn pri" style="flex:1" id="hs">发出邀请</button><button class="btn sec" id="hv">预览</button></div>
+  <button class="btn ghost wide" id="hx" style="margin-top:6px"></button>`,el=>{
+    let arm=false;
+    const draw=(pv)=>{
+      $('#hd',el).innerHTML=[[today,'今天'],[add(1),'明天'],[add(2),'后天']].map(([d,l])=>`<button class="chip" data-d="${d}" aria-pressed="${cur.date===d}">${l}${st.events[d]&&THEMES[st.events[d].theme]?' ·'+THEMES[st.events[d].theme].name:''}</button>`).join('')+`<label class="chip" aria-pressed="${![today,add(1),add(2)].includes(cur.date)}"><input type="date" id="hdi" value="${cur.date}" min="${today}" aria-label="选择日期"></label>`;
+      for(const b of $$('.tc',el))b.setAttribute('aria-pressed',b.dataset.th===cur.theme);
+      $('#hp',el).style.setProperty('--tint',THEMES[cur.theme].tint);
+      if(pv){$('#hpm',el).innerHTML=mailbox('hp',cur.theme);$('#hpfx',el).innerHTML=fx(cur.theme,12,210)}
+      const ta=$('#ht',el);ta.placeholder=THEMES[cur.theme].text;if(!cur.edited)ta.value='';else if(ta.value!==cur.text)ta.value=cur.text;
+      const ex=st.events[cur.date];$('#hs',el).textContent=ex?'更新邀请':'发出邀请';
+      const hx=$('#hx',el);hx.hidden=!ex;arm=false;hx.textContent='取消这天的主题';hx.style.color='';
+    };
+    draw(true);
+    $('#hd',el).addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){cur.date=b.dataset.d;load();draw(true)}});
+    $('#hd',el).addEventListener('change',e=>{if(e.target.id==='hdi'&&e.target.value){cur.date=e.target.value;load();draw(true)}});
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b&&b.dataset.th!==cur.theme){cur.theme=b.dataset.th;draw(true)}});
+    $('#ht',el).oninput=e=>{cur.text=e.target.value;cur.edited=!!e.target.value};
+    $('#hv',el).onclick=()=>showInvite({id:cur.date,theme:cur.theme,text:cur.text.trim(),by:st.me,at:0},{preview:true});
+    $('#hs',el).onclick=async()=>{const doc={date:cur.date,theme:cur.theme,text:cur.text.trim()||THEMES[cur.theme].text,by:st.me,at:Date.now()};
+      if(await write(()=>S.set('events',cur.date,doc))){closeSheet();toast(`${cur.date===today?'今天':dayLabel(new Date(cur.date+'T12:00'))}的${THEMES[cur.theme].name}布置好了`)}};
+    $('#hx',el).onclick=async e=>{if(!arm){arm=true;e.currentTarget.textContent='再点一次取消主题';e.currentTarget.style.color='var(--red)';return}
+      if(await write(()=>S.del('events',cur.date))){closeSheet();toast('这天的主题已取消')}};
+  });
+}
+
+/* ---------- composer ---------- */
+const cs={type:'card',to:'all',img:null};
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};i.src=u})}
+function shrink(img,max){const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+function openComposer(type,to){
+  const me=meM();if(!me)return openOb(st.members.length?'pick':'welcome');
+  Object.assign(cs,{type:type==='tip'?'tip':'card',to:to||'all',img:null});
+  $('#ctext').value='';$('#ph').innerHTML=$('#ph').dataset.empty||($('#ph').dataset.empty=$('#ph').innerHTML);$('#cfile').value='';
+  $('#cstp').innerHTML=ava(me,40);$('#cmeta').textContent='';
+  drawComposer();$('#cmp').classList.add('on');setTimeout(()=>$('#ctext').focus({preventScroll:true}),RM?0:380);
+}
+function drawComposer(){
+  const me=meM(),p=$('#paper');p.classList.toggle('tip',cs.type==='tip');
+  for(const b of $$('#cseg button'))b.setAttribute('aria-pressed',b.dataset.k===cs.type);segThumb($('#cseg'));
+  $('#ctext').placeholder=cs.type==='card'?'今天的晚霞好美，想留给你看……':'牛奶在冰箱第二层';
+  $('#ctext').maxLength=cs.type==='card'?300:120;
+  $('#cto').innerHTML=`<span>给</span><button class="chip all" data-to="all" aria-pressed="${cs.to==='all'}">全家</button>`+st.members.filter(m=>m.id!==me?.id).map(m=>`<button class="chip" data-to="${esc(m.id)}" aria-pressed="${cs.to===m.id}">${ava(m,32)}${esc(m.name)}</button>`).join('');
+  validC();
+}
+function validC(){$('#csend').disabled=!($('#ctext').value.trim()||(cs.type==='card'&&cs.img))}
+$('#cseg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){cs.type=b.dataset.k;drawComposer()}});
+$('#cto').addEventListener('click',e=>{const b=e.target.closest('[data-to]');if(b){cs.to=b.dataset.to;for(const x of $$('[data-to]',$('#cto')))x.setAttribute('aria-pressed',x.dataset.to===cs.to)}});
+$('#ctext').addEventListener('input',validC);
+$('#cfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{cs.img=await loadImg(f);$('#ph').innerHTML=`<img alt="已选照片" src="${shrink(cs.img,1000).toDataURL('image/jpeg',.82)}">`;validC()}catch(err){toast('这张照片读不出来，换一张试试')}});
+$('#csend').addEventListener('click',async()=>{
+  const me=meM(),text=$('#ctext').value.trim();if(!me||!(text||cs.img&&cs.type==='card'))return;
+  const btn=$('#csend');btn.disabled=true;btn.textContent='寄送中';
+  const doc={type:cs.type,from:me.id,to:cs.to,text,at:Date.now(),readBy:[]};
+  if(cs.type==='card'&&cs.img){$('#cmeta').textContent='正在把照片装进信封……';
+    if(st.assets){try{const cv=shrink(cs.img,1600);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));const r=await st.assets.upload(blob,{type:'image/jpeg'});doc.photo=r.id}catch(e){}}
+    if(!doc.photo){let q=.72,d=shrink(cs.img,760).toDataURL('image/jpeg',q);while(d.length>190000&&q>.3){q-=.12;d=shrink(cs.img,640).toDataURL('image/jpeg',q)}doc.photoData=d}}
+  const ok=await write(()=>S.set('mail',nid(),doc));
+  btn.textContent='寄出';$('#cmeta').textContent='';
+  if(!ok){btn.disabled=false;return}
+  const pr=$('#paper').getBoundingClientRect(),from={x:pr.left+pr.width/2,y:pr.top+pr.height/2};
+  if(!RM)await $('#paper').animate([{transform:getComputedStyle($('#paper')).transform==='none'?'none':getComputedStyle($('#paper')).transform},{transform:'scale(.2) translateY(-60px) rotate(-12deg)',opacity:0}],{duration:420,easing:'cubic-bezier(.55,0,1,.45)'}).finished;
+  $('#cmp').classList.remove('on');
+  const svg=ritOpen({home:st.members.some(m=>st.presence[m.id]?.home),letters:unreadN()});
+  await wait(RM?0:300);await flyIn(svg,colorOf(me),from);
+  ritText(hm(doc.at)+' 投递',doc.type==='card'?'寄出啦':'贴好啦',cs.to==='all'?'全家打开小邮箱都会看到':mem(cs.to).name+' 打开信箱就会看到');
+  ritActs('<button class="btn pri" data-act="rclose">好</button>');ritTimer=setTimeout(ritClose,3200);
+});
+
+/* ---------- reading ---------- */
+function openReader(id){
+  const x=st.mail.find(m=>m.id===id);if(!x)return;
+  if(unread(x))write(()=>S.set('mail',x.id,{...strip(x),readBy:[...(x.readBy||[]),st.me]}));
+  const src=photoSrc(x);let arm=false;
+  $('#rdb').innerHTML=`<article class="big-pc">${src?`<img src="${esc(src)}" alt="明信片照片">`:''}<p class="msg">${esc(x.text)||'（一张照片）'}</p><p class="meta">${ava(mem(x.from),24)}${esc(mem(x.from).name)} → ${x.to==='all'?'全家':esc(mem(x.to).name)} · <span class="n">${esc(dayLabel(x.at))} ${hm(x.at)}</span></p></article>
+  <div class="racts">${x.from!==st.me?`<button class="btn pri" data-act="reply" data-to="${esc(x.from)}">回一张</button>`:`<button class="btn ghost" id="recall">收回这张明信片</button>`}</div>`;
+  $('#rd').classList.add('on');$('#rd').scrollTop=0;
+  const rc=$('#recall');if(rc)rc.onclick=async()=>{if(!arm){arm=true;rc.textContent='再点一次收回';rc.style.color='var(--red)';return}if(await write(()=>S.del('mail',x.id))){$('#rd').classList.remove('on');toast('已收回')}};
+}
+
+/* ---------- actions ---------- */
+const A={
+  host:b=>openHost(b.dataset.d),invite:()=>{const e=todayEv();if(e)showInvite(e,{})},invok:()=>closeInvite(),
+  tap:()=>startTap(),family:()=>openFamily(),addm:()=>editMember(null),editm:b=>editMember(st.members.find(m=>m.id===b.dataset.id)),
+  switchme:()=>{closeSheet();openOb('pick')},
+  compose:b=>{const t=b.dataset.t||'card';if($('#rit').classList.contains('on')){ritClose();setTimeout(()=>openComposer(t),200)}else openComposer(t)},
+  reply:b=>{$('#rd').classList.remove('on');setTimeout(()=>openComposer('card',b.dataset.to),200)},
+  cclose:()=>$('#cmp').classList.remove('on'),rclose:ritClose,rdclose:()=>$('#rd').classList.remove('on'),
+  gomail:()=>{ritClose();st.mailTab='mine';go('mail')},
+  card:b=>openReader(b.dataset.id),
+  openenv:async b=>{b.classList.add('open');await wait(RM?0:560);openReader(b.dataset.id)},
+  pick:b=>{st.sel=b.dataset.d;for(const c of $$('#grid .dc'))c.classList.toggle('sel',c.dataset.d===st.sel),c.setAttribute('aria-pressed',c.dataset.d===st.sel);drawDay()},
+  mon:b=>shiftMonth(Number(b.dataset.s)),
+  mtab:b=>{st.mailTab=b.dataset.t;upMail()},
+  rmtip:async b=>{const x=st.mail.find(m=>m.id===b.dataset.id);if(!x)return;const n=b.closest('.note');n?.classList.add('peel');await wait(RM?0:380);
+    if(await write(()=>S.del('mail',x.id)))toast('便条撕掉了',()=>{st.seen.delete(x.id);write(()=>S.set('mail',x.id,strip(x)))});else n?.classList.remove('peel')},
+  copy:async()=>{try{await navigator.clipboard.writeText(TAG_URL);toast('已复制，去 NFC Tools 里粘贴')}catch(e){toast('复制不了，请长按网址手动复制')}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#inv').classList.contains('on')){closeInvite();return}for(const id of['rd','cmp','rit']){if($('#'+id).classList.contains('on')){id==='rit'?ritClose():$('#'+id).classList.remove('on');return}}if($('#sheet').classList.contains('on'))closeSheet()});
+function shiftMonth(s){const [y,m]=st.cal.split('-').map(Number);st.cal=mKey(new Date(y,m-1+s,1));
+  const t=dKey(Date.now());st.sel=st.cal===t.slice(0,7)?t:st.cal+'-01';watchMonth(st.cal);upCal(s>0?'slide-r':'slide-l')}
+function bindSwipe(){const c=$('#cal');let x0=null,y0=0;
+  c.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
+  c.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)shiftMonth(dx<0?1:-1)})}
+
+/* ---------- routing and data ---------- */
+function route(){
+  const h=location.hash.replace('#','');
+  if(h==='tap'){st.pendingTap=true;st.fromTap=true;if(st.view!=='home')enter('home');location.hash='home';maybeTap();return}
+  if(st.fromTap){st.fromTap=false;if(st.view==='home')return}
+  if(h==='family'){if(st.view==null)enter('home');openFamily();return}
+  for(const id of['rd','cmp'])$('#'+id).classList.remove('on');ritClose();closeSheet();
+  const v=ORDER.includes(h)?h:'home';if(v!==st.view)enter(v);
+}
+addEventListener('hashchange',route);
+function maybeTap(){if(st.pendingTap&&st.ready.m&&st.ready.p&&st.ready.e){st.pendingTap=false;startTap()}}
+function maybeOnboard(){if(st.obAsked||st.pendingTap||!st.ready.m)return;st.obAsked=true;
+  if(!st.members.length)openOb('welcome');else if(!meM())openOb('pick')}
+function watchMonth(m){
+  const keep=new Set([mKey(Date.now()),m]);
+  for(const k of Object.keys(st.monthSubs))if(!keep.has(k)){st.monthSubs[k]();delete st.monthSubs[k];delete st.visits[k]}
+  for(const k of keep)if(!st.monthSubs[k])st.monthSubs[k]=S.sub('visits',{where:['month','==',k]},rows=>{st.visits[k]=rows;update()},onErr);
+}
+let slowShown=false;function onErr(e){if(e?.code!=='revoked'&&!slowShown){slowShown=true;toast('连接有点慢，看到的可能不是最新')}}
+function start(){
+  const timer=setTimeout(()=>{if(S.db&&!st.ready.m)onErr({});st.ready.m=st.ready.p=1;update();maybeTap();maybeOnboard()},10000);
+  setTimeout(()=>{st.ready.e=1;if(!st.ready.m||!st.ready.p)st.ready.m=st.ready.p=1;maybeTap();maybeInvite()},4000);
+  S.sub('members',{},(rows,cache)=>{st.members=rows.sort((a,b)=>(a.at||0)-(b.at||0));if(!cache){st.ready.m=1;clearTimeout(timer)}update();maybeTap();maybeOnboard();maybeInvite()},onErr);
+  S.sub('presence',{},(rows,cache)=>{st.presence=Object.fromEntries(rows.map(r=>[r.id,r]));if(!cache)st.ready.p=1;update();maybeTap()},onErr);
+  S.sub('events',{},(rows,cache)=>{st.events=Object.fromEntries(rows.map(r=>[r.id,{...r}]));if(!cache)st.ready.e=1;update();maybeTap();maybeInvite()},onErr);
+  S.sub('config',{},rows=>{st.config=rows.find(r=>r.id==='home')||{};update();claimHost()},onErr);
+  S.sub('mail',{order:['at','desc'],limit:300},rows=>{st.mail=rows.sort((a,b)=>b.at-a.at);update()},onErr);
+  watchMonth(st.cal);
+}
+async function init(){
+  route();
+  if(typeof window.claude?.use==='function'){
+    try{const db=await window.claude.use('db');if(db){S.db=db;st.mode='db'}}catch(e){}
+    if(S.db){try{const u=await window.claude.use('user');st.uid=u?await u.id():null;st.isOwner=u?((await u.isOwner())??false):false}catch(e){}
+      try{st.assets=await window.claude.use('assets')}catch(e){}
+      if(!st.me&&st.uid){try{const p=await S.get('data/users/'+st.uid,'prefs');if(p?.me){st.me=p.me;try{localStorage.setItem('mb.me',p.me)}catch(e){}}}catch(e){}}}
+  }
+  start();
+}
+init();
+}
+</script>
+</body>
+</html>

@@ -85,7 +85,7 @@ create policy docs_update on public.docs for update to authenticated
   using      (public.is_member(family_id) and (coll not in ('events', 'config') or public.is_host(family_id)))
   with check (public.is_member(family_id) and (coll not in ('events', 'config') or public.is_host(family_id)));
 create policy docs_delete on public.docs for delete to authenticated
-  using (public.is_member(family_id) and (coll not in ('events', 'config') or public.is_host(family_id)));
+  using (public.is_member(family_id) and (coll not in ('events', 'config', 'members') or public.is_host(family_id)));
 
 -- 4. Live updates ---------------------------------------------------------
 do $$ begin

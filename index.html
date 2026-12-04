@@ -666,7 +666,8 @@ $('#scrim').addEventListener('click',closeSheet);
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
 function drawFamily(){
   const sb=$('#sb'),open=sb.querySelector('details')?.open;
-  sb.innerHTML=`<h2>家人</h2>${st.members.map(m=>{const p=st.presence[m.id];return `<button class="mrow" data-act="editm" data-id="${esc(m.id)}">${ava(m,48)}<span class="i"><b>${esc(m.name)}</b>${m.id===st.config.owner?'<span class="host-tag">主人</span>':''}${m.id===st.me?'<span class="me-tag">我</span>':''}<small>${p?.home?'在家 · '+hm(p.inAt)+' 回来':p?.outAt?'出门了 · '+hm(p.outAt):'还没打过卡'}</small></span><svg class="ico" style="color:var(--ink2)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')}
+  const host=canHost();
+  sb.innerHTML=`<h2>家人</h2>${host?'<p class="cap" style="margin:-8px 0 8px">你是主人：点任何人可以编辑或删除档案</p>':''}${st.members.map(m=>{const p=st.presence[m.id],ed=host||m.id===st.me;return `<${ed?'button':'div'} class="mrow"${ed?` data-act="editm" data-id="${esc(m.id)}"`:''}>${ava(m,48)}<span class="i"><b>${esc(m.name)}</b>${m.id===st.config.owner?'<span class="host-tag">主人</span>':''}${m.id===st.me?'<span class="me-tag">我</span>':''}<small>${p?.home?'在家 · '+hm(p.inAt)+' 回来':p?.outAt?'出门了 · '+hm(p.outAt):'还没打过卡'}</small></span>${ed?'<svg class="ico" style="color:var(--ink2)" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>':''}</${ed?'button':'div'}>`}).join('')}
   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn sec" style="flex:1" data-act="addm">${I.plus}添加家人</button><button class="btn ghost" data-act="switchme">切换身份</button></div>
   ${canHost()?`<button class="fest add" data-act="host" data-d="${dKey(Date.now())}" style="margin-top:18px"><span class="ic">${tIcon('christmas',28)}</span><span class="tx"><b style="color:var(--ink)">主人工具 · 布置主题</b><p style="font:14px var(--f-ui)">节日或聚会，家人贴邮箱时会收到邀请函</p></span></button>`:''}
   <details class="nfc"${open?' open':''}><summary>把邮箱变成打卡器</summary><ol>
@@ -678,11 +679,12 @@ function drawFamily(){
   <p class="foot">${st.mode==='local'?'本机模式：数据只存在这台设备上。':st.mode==='sb'?'已连接 Dee\'s Kingdom 家庭邮箱，全家实时同步。':'全家共用一个邮箱，改动会实时同步。'}</p>`;
 }
 function editMember(m){
+  if(m&&!canHost()&&m.id!==st.me)return;
   const cur={name:m?.name||'',animal:m?.animal||PICK[Math.floor(Math.random()*3)],color:m?colorOf(m):COLORS[st.members.length%COLORS.length]};let arm=false;
   openSheet('edit',`<h2>${m?'编辑档案':'添加家人'}</h2><div style="display:flex;justify-content:center"><div class="obprev" id="eprev" style="width:96px;height:96px"></div></div>
   <label class="fld" for="en">名字</label><input class="tin" id="en" maxlength="12" value="${esc(cur.name)}" placeholder="比如 奶奶、小满" autocomplete="off">
   <span class="fld">小动物</span><div class="picks" id="ea"></div><span class="fld">颜色</span><div class="cols" id="ec"></div>
-  <div style="display:flex;gap:10px;margin-top:22px"><button class="btn pri" style="flex:1" id="es">保存</button>${m?'<button class="btn ghost" id="ed">删除</button>':''}</div>`,el=>{
+  <div style="display:flex;gap:10px;margin-top:22px"><button class="btn pri" style="flex:1" id="es">保存</button>${m&&canHost()&&m.id!==st.config.owner?'<button class="btn ghost" id="ed">删除档案</button>':''}</div>${m&&canHost()&&m.id===st.config.owner?'<p class="cap" style="margin-top:10px;text-align:center">主人的档案不能删除</p>':''}`,el=>{
     const draw=b=>{const pv=$('#eprev',el);pv.innerHTML=ava(cur,96);if(b){pv.classList.remove('bump');void pv.offsetWidth;pv.classList.add('bump')}
       $('#ea',el).innerHTML=pickList(cur.animal).map(([k,l])=>`<button class="pk" data-k="${k}" aria-pressed="${cur.animal===k}" aria-label="${l}">${ava({animal:k,color:cur.color},48)}</button>`).join('');
       $('#ec',el).innerHTML=COLORS.map(c=>`<button class="cl" style="--c:${c}" data-c="${c}" aria-pressed="${cur.color===c}" aria-label="颜色"></button>`).join('')};
@@ -691,7 +693,7 @@ function editMember(m){
     $('#ec',el).onclick=e=>{const b=e.target.closest('[data-c]');if(b){cur.color=b.dataset.c;draw(1)}};
     $('#es',el).onclick=async()=>{const name=$('#en',el).value.trim();if(!name){$('#en',el).focus();return}
       const id=m?.id||nid();if(await write(()=>S.set('members',id,{name,animal:cur.animal,color:cur.color,at:m?.at||Date.now()}))){toast(m?'已保存':name+' 搬进来啦');openFamily()}};
-    if(m)$('#ed',el).onclick=async e=>{if(!arm){arm=true;e.currentTarget.textContent='再点一次删除';e.currentTarget.style.color='var(--red)';return}
+    if($('#ed',el))$('#ed',el).onclick=async e=>{if(!arm){arm=true;e.currentTarget.textContent=`再点一次，删除${m.name}`;e.currentTarget.style.color='var(--red)';return}
       if(await write(async()=>{await S.del('members',m.id);await S.del('presence',m.id)})){if(st.me===m.id)setMe(null);toast('已删除，日历记录保留');openFamily()}};
   });
 }
@@ -961,7 +963,9 @@ let slowShown=false;function onErr(e){if(e?.code!=='revoked'&&!slowShown){slowSh
 function start(){
   const timer=setTimeout(()=>{if(S.db&&!st.ready.m)onErr({});st.ready.m=st.ready.p=1;update();maybeTap();maybeOnboard()},10000);
   setTimeout(()=>{st.ready.e=1;if(!st.ready.m||!st.ready.p)st.ready.m=st.ready.p=1;maybeTap();maybeInvite()},4000);
-  S.sub('members',{},(rows,cache)=>{st.members=rows.sort((a,b)=>(a.at||0)-(b.at||0));if(!cache){st.ready.m=1;clearTimeout(timer)}update();maybeTap();maybeOnboard();maybeInvite()},onErr);
+  S.sub('members',{},(rows,cache)=>{st.members=rows.sort((a,b)=>(a.at||0)-(b.at||0));if(!cache){st.ready.m=1;clearTimeout(timer)}
+    if(!cache&&st.me&&st.obAsked&&!meM()){setMe(null);toast('你的档案已被主人删除，请重新选择身份');if(!$('#ob').classList.contains('on'))openOb(st.members.length?'pick':'welcome')}
+    update();maybeTap();maybeOnboard();maybeInvite()},onErr);
   S.sub('presence',{},(rows,cache)=>{st.presence=Object.fromEntries(rows.map(r=>[r.id,r]));if(!cache)st.ready.p=1;update();maybeTap()},onErr);
   S.sub('events',{},(rows,cache)=>{st.events=Object.fromEntries(rows.map(r=>[r.id,{...r}]));if(!cache)st.ready.e=1;update();maybeTap();maybeInvite()},onErr);
   S.sub('config',{},rows=>{st.config=rows.find(r=>r.id==='home')||{};update();claimHost()},onErr);

@@ -43,6 +43,10 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from memberships where family_id = f and user_id = auth.uid() and role = 'host')
 $$;
 
+-- Codes compare ignoring case, spaces and full-width/half-width differences.
+create or replace function public.norm_code(t text) returns text
+language sql immutable as $$ select lower(regexp_replace(normalize(coalesce(t, ''), NFKC), '\s+', '', 'g')) $$;
+
 -- Join a family with the invite code (or the host code, which makes you host).
 create or replace function public.join_family(code text)
 returns table (family_id uuid, role text, family_name text)
@@ -51,9 +55,9 @@ language plpgsql security definer set search_path = public as $$
 declare fam families; r text;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
-  select * into fam from families f where f.join_code = trim(code) or f.host_code = trim(code);
+  select * into fam from families f where norm_code(f.join_code) = norm_code(code) or norm_code(f.host_code) = norm_code(code);
   if not found then raise exception 'wrong code'; end if;
-  r := case when fam.host_code = trim(code) then 'host' else 'member' end;
+  r := case when norm_code(fam.host_code) = norm_code(code) then 'host' else 'member' end;
   insert into memberships as m (family_id, user_id, role) values (fam.id, auth.uid(), r)
     on conflict on constraint memberships_pkey do update set role = case when excluded.role = 'host' then 'host' else m.role end;
   return query select fam.id, (select ms.role from memberships ms where ms.family_id = fam.id and ms.user_id = auth.uid()), fam.name;

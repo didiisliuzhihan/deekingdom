@@ -1010,7 +1010,7 @@ async function sbBoot(f){
 }
 let joining=false;
 async function joinFamily(code){
-  code=String(code||'').trim();if(!code||joining)return;joining=true;const btn=$('#objoin');if(btn){btn.disabled=true;btn.textContent='稍等……'}
+  code=String(code||'').normalize('NFKC').replace(/\s+/g,'');if(!code||joining)return;joining=true;const btn=$('#objoin');if(btn){btn.disabled=true;btn.textContent='稍等……'}
   try{
     const {data,error}=await SB.client.rpc('join_family',{code});
     if(error||!data?.length)throw error||new Error('wrong');
